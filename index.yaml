@@ -24,6 +24,25 @@ entries:
   drover:
   - apiVersion: v2
     appVersion: 0.32.0
+    created: "2026-11-30T16:58:09.604587605Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.8
+    description: Tenancy extensions for Rancher
+    digest: 589a7bf52cb8cf43b16060f834e16c7a1b9680075fb7f833d1b9cb658945a509
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.0/drover-0.39.0.tgz
+    version: 0.39.0
+  - apiVersion: v2
+    appVersion: 0.32.0
     created: "2026-11-30T11:50:49.556083953Z"
     dependencies:
     - condition: projectSync.serviceAccounts.enabled
@@ -202,6 +221,19 @@ entries:
     - https://github.com/evil8io/charts/releases/download/drover-0.18.0/drover-0.18.0.tgz
     version: 0.18.0
   drover-policies:
+  - apiVersion: v2
+    created: "2026-11-30T16:58:09.782326934Z"
+    description: Drover multi-tenancy policies
+    digest: 397e331d125820f976ec66add510e6244cc84ee429a1c23374ecab900cb9c7ab
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover-policies
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-policies-0.20.0/drover-policies-0.20.0.tgz
+    version: 0.20.0
   - apiVersion: v2
     created: "2026-11-30T13:15:52.040725183Z"
     description: Drover multi-tenancy policies
@@ -1089,4 +1121,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-11-30T13:15:52.040821989Z"
+generated: "2026-11-30T16:58:09.782509355Z"
