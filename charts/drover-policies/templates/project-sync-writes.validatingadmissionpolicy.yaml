@@ -1,0 +1,250 @@
+{{- $policy := index .Values.policies "project-sync-writes" }}
+{{- if $policy.enabled }}
+{{- $tenantProject := printf "%stenant-project" .Values.managedPrefix | toJson }}
+{{- $role := printf "%srole" .Values.managedPrefix | toJson }}
+{{- $accountProject := printf "%saccount-project" .Values.managedPrefix | toJson }}
+{{- $records := list (printf "%ssynced-labels" .Values.managedPrefix) (printf "%ssynced-annotations" .Values.managedPrefix) }}
+{{- $platformNamespaces := (index .Values.policies "namespace-platform-metadata").namespaces | default list }}
+{{- $platformPrefixes := (index .Values.policies "namespace-platform-name").deniedPrefixes | default list }}
+{{- $labelKeys := $policy.labelKeys | default list }}
+{{- $annotationKeys := $policy.annotationKeys | default list }}
+{{- $clusterRoles := list }}
+{{- $roles := list }}
+{{- range $policy.bindings }}
+{{- if .clusterRole }}
+{{- $clusterRoles = append $clusterRoles .clusterRole }}
+{{- else }}
+{{- $roles = append $roles (printf "%s/%s" .namespace .role) }}
+{{- end }}
+{{- end }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: drover.project-sync-writes
+  labels:
+    {{- include "drover-policies.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    # Kubernetes excludes subresources from "*". The value "*/*" includes each
+    # resource and each subresource, for example the token of a ServiceAccount.
+    resourceRules:
+      - apiGroups:
+          - "*"
+        apiVersions:
+          - "*"
+        operations:
+          - "*"
+        resources:
+          - "*/*"
+  matchConditions:
+    - name: project-sync-user
+      expression: request.userInfo.username == "u-drover-project-sync"
+  variables:
+    - name: resource
+      expression: >-
+        request.resource.group + "/" + request.resource.resource +
+        (has(request.subResource) && request.subResource != "" ? "/" + request.subResource : "")
+    - name: known
+      expression: >-
+        (variables.resource + " " + request.operation) in [
+          "/namespaces CREATE", "/namespaces UPDATE", "/namespaces DELETE",
+          "/serviceaccounts CREATE", "/serviceaccounts/token CREATE",
+          "rbac.authorization.k8s.io/roles CREATE", "rbac.authorization.k8s.io/roles UPDATE",
+          "rbac.authorization.k8s.io/rolebindings CREATE", "rbac.authorization.k8s.io/rolebindings UPDATE",
+          "rbac.authorization.k8s.io/rolebindings DELETE",
+          "rbac.authorization.k8s.io/clusterrolebindings CREATE", "rbac.authorization.k8s.io/clusterrolebindings UPDATE",
+          "rbac.authorization.k8s.io/clusterrolebindings DELETE",
+          "management.cattle.io/projects CREATE", "management.cattle.io/projects UPDATE"]
+    - name: name
+      expression: 'request.operation == "DELETE" ? oldObject.metadata.name : object.metadata.name'
+    - name: labels
+      expression: >-
+        request.operation == "DELETE" ?
+          (has(oldObject.metadata.labels) && oldObject.metadata.labels != null ? oldObject.metadata.labels : {}) :
+          (has(object.metadata.labels) && object.metadata.labels != null ? object.metadata.labels : {})
+    - name: project
+      expression: '{{ $tenantProject }} in variables.labels ? variables.labels[{{ $tenantProject }}] : ""'
+    - name: role
+      expression: '{{ $role }} in variables.labels ? variables.labels[{{ $role }}] : ""'
+    - name: projectRoles
+      expression: '{"project-owner": "admin", "project-member": "edit", "read-only": "view"}'
+    # An account namespace has the name drover-<cluster id>-<project>, with <project>
+    # from the tenant-project label. The policy cannot read the cluster id.
+    - name: accountNamespace
+      expression: >-
+        variables.project != "" && request.namespace.startsWith("drover-") &&
+        request.namespace.endsWith("-" + variables.project) && request.namespace.size() > variables.project.size() + 8
+    - name: platformNamespace
+      expression: >-
+        request.namespace in {{ toJson $platformNamespaces }} ||
+        {{ toJson $platformPrefixes }}.exists(p, request.namespace.startsWith(p))
+    - name: oldLabels
+      expression: 'oldObject != null && has(oldObject.metadata.labels) && oldObject.metadata.labels != null ? oldObject.metadata.labels : {}'
+    - name: oldAnnotations
+      expression: 'oldObject != null && has(oldObject.metadata.annotations) && oldObject.metadata.annotations != null ? oldObject.metadata.annotations : {}'
+    - name: annotations
+      expression: 'object != null && has(object.metadata.annotations) && object.metadata.annotations != null ? object.metadata.annotations : {}'
+    - name: changedLabels
+      expression: >-
+        variables.labels.filter(k, !(k in variables.oldLabels) || variables.oldLabels[k] != variables.labels[k]) +
+        variables.oldLabels.filter(k, !(k in variables.labels))
+    - name: changedAnnotations
+      expression: >-
+        variables.annotations.filter(k, !(k in variables.oldAnnotations) || variables.oldAnnotations[k] != variables.annotations[k]) +
+        variables.oldAnnotations.filter(k, !(k in variables.annotations))
+    - name: namespaceCreate
+      expression: >-
+        object.metadata.name.startsWith("drover-") && (
+          (object.metadata.name == "drover-openbao" && variables.role == "openbao") ||
+          (variables.project != "" && object.metadata.name.endsWith("-" + variables.project) &&
+            object.metadata.name.size() > variables.project.size() + 8)) &&
+        variables.labels.all(k, k in ["kubernetes.io/metadata.name", {{ $tenantProject }}, {{ $role }}]) &&
+        variables.annotations.all(k, k == "field.cattle.io/projectId")
+    - name: namespaceDelete
+      expression: >-
+        variables.project != "" && oldObject.metadata.name != "drover-openbao" &&
+        oldObject.metadata.name.startsWith("drover-") && oldObject.metadata.name.endsWith("-" + variables.project) &&
+        oldObject.metadata.name.size() > variables.project.size() + 8
+    - name: namespaceMetadataOnly
+      expression: >-
+        object.all(k, k == "metadata" || (k in oldObject && object[k] == oldObject[k])) &&
+        oldObject.all(k, k == "metadata" || k in object) &&
+        object.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] ||
+          (k in oldObject.metadata && object.metadata[k] == oldObject.metadata[k])) &&
+        oldObject.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] || k in object.metadata)
+    # We do not check the new value of the project annotation, because the policy cannot
+    # read the id of the account project.
+    - name: accountNamespaceMove
+      expression: >-
+        (!("field.cattle.io/projectId" in variables.oldAnnotations) || variables.oldAnnotations["field.cattle.io/projectId"] == "") &&
+        object.metadata.name.startsWith("drover-") && (
+          (object.metadata.name == "drover-openbao" && variables.role == "openbao") ||
+          (variables.project != "" && object.metadata.name.endsWith("-" + variables.project) &&
+            object.metadata.name.size() > variables.project.size() + 8))
+    - name: namespaceUpdate
+      expression: >-
+        variables.namespaceMetadataOnly &&
+        variables.changedLabels.all(k, k in {{ toJson $labelKeys }}) &&
+        variables.changedAnnotations.all(k, k in {{ toJson $annotationKeys }} || k in {{ toJson $records }} ||
+          (k == "field.cattle.io/projectId" && variables.accountNamespaceMove))
+    - name: serviceAccountCreate
+      expression: >-
+        (request.namespace == "drover-openbao" && object.metadata.name == "openbao" && variables.role == "openbao") ||
+        (variables.role in variables.projectRoles && object.metadata.name == variables.role && variables.accountNamespace)
+    - name: roleWrite
+      expression: >-
+        object.metadata.name == "drover-openbao" && variables.role == "openbao" && variables.accountNamespace &&
+        has(object.rules) && object.rules == [
+          {"apiGroups": [""], "resources": ["serviceaccounts"], "verbs": ["get"],
+            "resourceNames": ["project-owner", "project-member", "read-only"]},
+          {"apiGroups": [""], "resources": ["serviceaccounts/token"], "verbs": ["create"],
+            "resourceNames": ["project-owner", "project-member", "read-only"]}]
+    - name: subject
+      expression: >-
+        has(object.subjects) && object.subjects != null && object.subjects.size() == 1 ?
+          {"kind": object.subjects[0].kind, "name": object.subjects[0].name,
+            "namespace": has(object.subjects[0].namespace) ? object.subjects[0].namespace : ""} :
+          {"kind": "", "name": "", "namespace": ""}
+    - name: accountSubject
+      expression: >-
+        variables.project != "" && variables.role in variables.projectRoles &&
+        variables.subject.kind == "ServiceAccount" && variables.subject.name == variables.role &&
+        variables.subject.namespace.startsWith("drover-") && variables.subject.namespace.endsWith("-" + variables.project) &&
+        variables.subject.namespace.size() > variables.project.size() + 8
+    - name: namespaceProject
+      expression: >-
+        has(namespaceObject.metadata.annotations) && "field.cattle.io/projectId" in namespaceObject.metadata.annotations ?
+          namespaceObject.metadata.annotations["field.cattle.io/projectId"] : ""
+    - name: roleBindingWrite
+      expression: >-
+        (variables.role == "openbao" && object.metadata.name == "drover-openbao" && variables.accountNamespace &&
+          object.roleRef.kind == "Role" && object.roleRef.name == "drover-openbao" &&
+          variables.subject == {"kind": "ServiceAccount", "name": "openbao", "namespace": "drover-openbao"}) ||
+        (variables.accountSubject && object.metadata.name == "drover-" + variables.role &&
+          object.roleRef.kind == "ClusterRole" && object.roleRef.name == variables.projectRoles[variables.role] &&
+          !variables.platformNamespace && variables.namespaceProject.endsWith(":" + variables.project)) ||
+        (variables.accountSubject && object.roleRef.kind == "Role" &&
+          (request.namespace + "/" + object.roleRef.name) in {{ toJson $roles }} &&
+          object.metadata.name == variables.subject.namespace + "-" + variables.role + "-role-" + object.roleRef.name)
+    - name: clusterRoleBindingWrite
+      expression: >-
+        variables.accountSubject && object.roleRef.kind == "ClusterRole" && (
+          (object.metadata.name == variables.subject.namespace + "-" + variables.role + "-namespaces" &&
+            object.roleRef.name == variables.project + (variables.role == "read-only" ? "-namespaces-readonly" : "-namespaces-edit")) ||
+          (variables.role != "read-only" && object.metadata.name == variables.subject.namespace + "-" + variables.role + "-create-ns" &&
+            object.roleRef.name == "create-ns") ||
+          (object.roleRef.name in {{ toJson $clusterRoles }} &&
+            object.metadata.name == variables.subject.namespace + "-" + variables.role + "-clusterrole-" + object.roleRef.name))
+    - name: projectCreate
+      expression: >-
+        {{ $accountProject }} in variables.labels && variables.labels[{{ $accountProject }}] == "true" &&
+        "field.cattle.io/creatorId" in variables.annotations &&
+        variables.annotations["field.cattle.io/creatorId"] == request.userInfo.username
+    - name: projectUpdate
+      expression: >-
+        has(object.spec) == has(oldObject.spec) && (!has(object.spec) || object.spec == oldObject.spec) &&
+        has(object.status) == has(oldObject.status) && (!has(object.status) || object.status == oldObject.status) &&
+        object.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] ||
+          (k in oldObject.metadata && object.metadata[k] == oldObject.metadata[k])) &&
+        oldObject.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] || k in object.metadata) &&
+        variables.changedLabels.size() == 0 &&
+        variables.changedAnnotations.all(k, k.startsWith({{ toJson .Values.managedPrefix }}))
+  validations:
+    - expression: variables.known
+      messageExpression: >-
+        "The drover project sync is not permitted to send a " + request.operation + " request for " + variables.resource + "."
+    - expression: >-
+        variables.resource != "/namespaces" || (
+          request.operation == "CREATE" ? variables.namespaceCreate :
+          request.operation == "DELETE" ? variables.namespaceDelete :
+          variables.namespaceUpdate)
+      message: >-
+        The drover project sync can create only its account namespaces and the namespace
+        drover-openbao. It can delete only its account namespaces. In an update of a namespace, it
+        can change only the labels in policies.project-sync-writes.labelKeys, the annotations in
+        policies.project-sync-writes.annotationKeys, and its records
+        {{ .Values.managedPrefix }}synced-labels and {{ .Values.managedPrefix }}synced-annotations.
+        It can also set the annotation field.cattle.io/projectId of an account namespace or of
+        drover-openbao while the namespace is not in a project.
+    - expression: variables.resource != "/serviceaccounts" || variables.serviceAccountCreate
+      message: >-
+        The drover project sync can create only the ServiceAccount openbao in the namespace
+        drover-openbao and the ServiceAccounts of the project roles in its account namespaces.
+    - expression: variables.resource != "/serviceaccounts/token" || (request.namespace == "drover-openbao" && request.name == "openbao")
+      message: The drover project sync can request a token of the ServiceAccount drover-openbao/openbao only.
+    - expression: variables.resource != "rbac.authorization.k8s.io/roles" || variables.roleWrite
+      message: >-
+        The drover project sync can write only the Role drover-openbao in an account namespace. The
+        Role must contain only the rules for get on the ServiceAccounts project-owner, project-member,
+        and read-only, and for create on their tokens.
+    - expression: >-
+        variables.resource != "rbac.authorization.k8s.io/rolebindings" || (
+          request.operation == "DELETE" ?
+            variables.name.matches('^drover-(project-owner|project-member|read-only|openbao)$') ||
+            variables.name.matches('^drover-.+-(project-owner|project-member|read-only)-role-.+$') :
+            variables.roleBindingWrite)
+      message: >-
+        The drover project sync can write only the RoleBinding drover-openbao, a RoleBinding to a Role
+        in policies.project-sync-writes.bindings, and a RoleBinding of a project role. It can create
+        or update a RoleBinding of a project role only in a namespace of its project, outside the
+        platform namespaces.
+    - expression: >-
+        variables.resource != "rbac.authorization.k8s.io/clusterrolebindings" || (
+          request.operation == "DELETE" ?
+            variables.name.matches('^drover-.+-(project-owner|project-member|read-only)-(namespaces|create-ns|clusterrole-.+)$') :
+            variables.clusterRoleBindingWrite)
+      message: >-
+        The drover project sync can write only a ClusterRoleBinding of a project role. In a create or
+        an update, the roleRef must be the ClusterRole <project>-namespaces-edit or
+        <project>-namespaces-readonly, create-ns, or a ClusterRole in
+        policies.project-sync-writes.bindings.
+    - expression: >-
+        variables.resource != "management.cattle.io/projects" || (
+          request.operation == "CREATE" ? variables.projectCreate : variables.projectUpdate)
+      message: >-
+        The drover project sync can create only its account project. In an update of a project, it can
+        change only the annotations under {{ .Values.managedPrefix }}, not the labels, the spec, or the
+        status.
+{{- end }}

@@ -1,0 +1,164 @@
+---
+suite: openbao httproute
+
+templates:
+  - templates/openbao-httproute.yaml
+
+release:
+  name: drover
+  namespace: cattle-system
+
+set:
+  rancher.url: https://rancher.cattle-system.svc
+  httpRoute.hostnames:
+    - rancher.example.com
+  projectSync.serviceAccounts.enabled: true
+  global.broker.httpRoute:
+    enabled: true
+    parentRefs:
+      - name: rancher
+        namespace: gateway
+    hostnames:
+      - openbao.example.com
+
+tests:
+  - it: routes only the health path, the login paths, and every path of the kubernetes/<cluster id> mounts to the active OpenBao node
+    asserts:
+      - isKind:
+          of: HTTPRoute
+      - equal:
+          path: metadata.name
+          value: drover-openbao
+      - equal:
+          path: spec.parentRefs
+          value:
+            - name: rancher
+              namespace: gateway
+      - equal:
+          path: spec.hostnames
+          value:
+            - openbao.example.com
+      - equal:
+          path: spec.rules
+          value:
+            - matches:
+                - path:
+                    type: Exact
+                    value: /v1/sys/health
+                - path:
+                    type: Exact
+                    value: /v1/auth/jwt/github/login
+                - path:
+                    type: Exact
+                    value: /v1/auth/jwt/gitlab/login
+                - path:
+                    type: PathPrefix
+                    value: /v1/kubernetes
+              backendRefs:
+                - name: drover-openbao-active
+                  port: 8200
+  - it: routes the login path of each JWT issuer and of the AWS auth method
+    set:
+      global.broker.aws.enabled: true
+      global.broker.jwtIssuers:
+        cluster:
+          discoveryUrl: https://oidc.example.com
+          requiredClaims:
+            - sub
+    asserts:
+      - equal:
+          path: spec.rules[0].matches
+          value:
+            - path:
+                type: Exact
+                value: /v1/sys/health
+            - path:
+                type: Exact
+                value: /v1/auth/jwt/cluster/login
+            - path:
+                type: Exact
+                value: /v1/auth/jwt/github/login
+            - path:
+                type: Exact
+                value: /v1/auth/jwt/gitlab/login
+            - path:
+                type: Exact
+                value: /v1/auth/aws/login
+            - path:
+                type: PathPrefix
+                value: /v1/kubernetes
+  - it: gives the route the name and instance labels of OpenBao, with which a client finds the route
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            app.kubernetes.io/name: openbao
+            app.kubernetes.io/instance: drover
+  - it: renders nothing when the route is off
+    set:
+      global.broker.httpRoute.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders nothing without the project ServiceAccounts
+    set:
+      projectSync.serviceAccounts.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: fails on the HTTPRoute of the openbao chart, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.server.gateway.httpRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.gateway\.httpRoute\.enabled is not supported
+  - it: fails on the TLSRoute of the openbao chart, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.server.gateway.tlsRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.gateway\.tlsRoute\.enabled is not supported
+  - it: fails on the Ingress of the openbao chart, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.server.ingress.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.ingress\.enabled is not supported
+  - it: fails on the OpenShift route of the openbao chart, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      global.openshift: true
+      openbao.server.route.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.route\.enabled is not supported
+  - it: fails on a LoadBalancer Service of the OpenBao server, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.server.service.type: LoadBalancer
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.service\.type is not supported
+  - it: fails on a NodePort Service of the OpenBao server, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.server.service.type: NodePort
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.service\.type is not supported
+  - it: fails on the host network of the OpenBao server, with which every path of OpenBao is reachable on the address of the node
+    set:
+      openbao.server.hostNetwork: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.server\.hostNetwork is not supported
+  - it: fails on a LoadBalancer Service of the OpenBao UI, with which every path of OpenBao is reachable from outside the cluster
+    set:
+      openbao.ui.enabled: true
+      openbao.ui.serviceType: LoadBalancer
+    asserts:
+      - failedTemplate:
+          errorPattern: ^openbao\.ui\.serviceType is not supported
+  - it: renders the route when the UI Service of the openbao chart is of the type ClusterIP
+    set:
+      openbao.ui.enabled: true
+    asserts:
+      - isKind:
+          of: HTTPRoute

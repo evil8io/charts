@@ -11,7 +11,7 @@ release:
 
 set:
   rancher.url: https://rancher.cattle-system.svc
-  openbao.server.gateway.httpRoute.hosts:
+  global.broker.httpRoute.hostnames:
     - rancher-tokens.example.com
 
 tests:
@@ -73,11 +73,11 @@ tests:
   - it: fails without an audience and without an OpenBao host
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts: []
+      global.broker.httpRoute.hostnames: []
     template: templates/project-sync-trust-configmap.yaml
     asserts:
       - failedTemplate:
-          errorMessage: projectSync.serviceAccounts.enabled needs global.broker.audience or a host in openbao.server.gateway.httpRoute.hosts, because every JWT login role binds the audience
+          errorMessage: projectSync.serviceAccounts.enabled needs global.broker.audience or a host in global.broker.httpRoute.hostnames, because project-sync binds the audience in every JWT login role
   - it: writes the allowed claims, the allowed accounts, and the trust keys into the ConfigMap
     set:
       projectSync.serviceAccounts.enabled: true

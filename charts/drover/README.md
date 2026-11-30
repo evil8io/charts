@@ -23,10 +23,12 @@
   false.
 - The `PodMonitor` kind of the Prometheus operator, when
   `projectSync.serviceAccounts.enabled` is true.
-- The drover-policies chart, with its policy `drover.managed-metadata` enabled,
-  `managedPrefix` at its default, and `kyverno.namespace` set to the namespace of Kyverno.
-- The verb `manage-users` on `users.management.cattle.io` for the identity that runs Helm,
-  or an entry of that identity in `serviceUser.manageUsersSubjects`.
+- The drover-policies chart in the Rancher cluster and in each downstream cluster, with
+  these settings:
+  - The policies `drover.managed-metadata`, `drover.project-sync-writes`, and
+    `drover.reserved-project-accounts` are enabled.
+  - `managedPrefix` is at its default.
+  - `kyverno.namespace` is the namespace of Kyverno.
 
 ## Required values
 
@@ -62,9 +64,10 @@ the tenant can read that kind.
 
 ## ServiceAccount tokens
 
-With drover, Rancher accepts a ServiceAccount token of a downstream cluster on its
-cluster proxy. In the Rancher UI, the name of this setting is JWT Authentication. To keep
-the setting off for new clusters, set `clusterProxyConfig.enabled` to false.
+When `projectSync.serviceAccounts.enabled` is true, Rancher accepts a ServiceAccount token
+of a downstream cluster on its cluster proxy. In the Rancher UI, the name of this setting is
+JWT Authentication. To override this default, set `clusterProxyConfig.enabled` to true or
+false.
 
 ## Project metadata
 
@@ -77,6 +80,12 @@ These items are copied from a Rancher project to each namespace of the project:
   `projectSync.nameLabel`.
 
 When a key is removed from the project, drover removes the key from the namespaces.
+
+In each cluster, list the keys of `projectSync.labelKeys` and `projectSync.nameLabel` in
+`policies.project-sync-writes.labelKeys` of the drover-policies chart. List the keys of
+`projectSync.annotationKeys` and `projectSync.nameAnnotation` in
+`policies.project-sync-writes.annotationKeys`. Otherwise, the API server denies each
+namespace update in which drover copies a key that is not in these lists.
 
 ## Required project metadata
 
@@ -113,12 +122,17 @@ are in the namespace `drover-<cluster id>-<project id>`, for example
 `drover-c-m-4x2kq7bd-p-abc12`. Each ServiceAccount has the Kubernetes role `admin`,
 `edit`, or `view` in every namespace of the project.
 
-The service user of drover then has wide rights in every cluster.
+The project-sync user of drover then can write namespaces, ServiceAccounts, Roles, and
+bindings in every cluster. With the drover-policies chart, the API server and Kyverno limit
+these writes to the objects of drover. A client with a token of this user still gets the
+rights of each project ServiceAccount.
 
 To bind extra roles to every project ServiceAccount, set
 `projectSync.serviceAccounts.bindings`. An entry is `{clusterRole: <name>}` or
 `{role: <name>, namespace: <namespace>}`. For a `role` entry, the namespace must exist
-in every cluster.
+in every cluster. Set the same list in `policies.project-sync-writes.bindings` of the
+drover-policies chart in each cluster. Otherwise, the API server denies the bindings of
+these roles.
 
 ## Short-lived credentials
 
@@ -153,18 +167,22 @@ When `global.broker.aws.enabled` is true, a client with an AWS IAM role can log 
 
 - OpenBao needs egress on port 443 to `ghcr.io`, `pkg-containers.githubusercontent.com`,
   and `sts.<region>.amazonaws.com`. Without egress to `ghcr.io`, OpenBao does not start.
-- `openbao.server.gateway.httpRoute.hosts` must contain the host name of OpenBao. The
-  signed request of a client must contain the header `X-Vault-AWS-IAM-Server-ID`, with
-  the first host of this list as its value.
+- `global.broker.httpRoute.hostnames` must contain the host name of OpenBao. The signed
+  request of a client must contain the header `X-Vault-AWS-IAM-Server-ID`, with the first
+  host of this list as its value.
 
 ### OpenBao administration
 
-- **Route.** Set the route of OpenBao in `openbao.server.gateway.httpRoute`. Clients and
-  admins reach OpenBao through this route.
+- **Route.** Set the route of OpenBao for the clients outside the cluster in
+  `global.broker.httpRoute`. The route does not contain the UI and the admin paths of
+  OpenBao. Do not expose OpenBao with a value of the openbao chart, for example
+  `openbao.server.ingress.enabled`. Helm then fails the install.
 - **Admin login.** OpenBao does not have a root token or a recovery key. An admin logs in
-  with a token of the ServiceAccount `<openbao fullname>-admin`:
+  through a port-forward, with a token of the ServiceAccount `<openbao fullname>-admin`:
 
   ```sh
+  kubectl -n <namespace> port-forward svc/<openbao fullname>-active 8200
+  export BAO_ADDR=http://127.0.0.1:8200
   bao write auth/kubernetes/login role=admin \
     jwt="$(kubectl -n <namespace> create token <openbao fullname>-admin)"
   ```
@@ -193,7 +211,12 @@ Helm does not delete these objects at an uninstall:
   namespaces with the label `managed.drover.evil8.io/tenant-project` or the label
   `managed.drover.evil8.io/role`.
 - The `ClusterProxyConfig` objects. Rancher accepts the ServiceAccount tokens of the
-  downstream clusters until you delete these objects.
+  downstream clusters until these objects are deleted:
+
+  ```sh
+  kubectl delete clusterproxyconfigs.management.cattle.io --all-namespaces \
+    --selector app.kubernetes.io/name=drover,app.kubernetes.io/instance=<release>
+  ```
 
 ## Values
 
@@ -213,10 +236,13 @@ Helm does not delete these objects at an uninstall:
 | `ciliumNetworkPolicy.gatewayNamespaces` | `[]` | The namespaces of the gateway pods. |
 | `global.broker.jwtIssuers` | GitHub Actions, GitLab.com | A map from a name to a JWT issuer, with `discoveryUrl`, `requiredClaims`, and the optional `allowedClaims`. |
 | `global.broker.aws.allowedAccounts` | `[]` | The AWS accounts that are valid in the trust annotation. With an empty list, every account is valid. |
-| `global.broker.audience` | `""` | The audience of a JWT login. With an empty value, the audience is `https://<first host of openbao.server.gateway.httpRoute.hosts>`. |
+| `global.broker.httpRoute.enabled` | `false` | When this value is true, the clients outside the cluster reach OpenBao through the gateway. |
+| `global.broker.httpRoute.parentRefs` | `[]` | The gateway of the OpenBao route. |
+| `global.broker.httpRoute.hostnames` | `[]` | The host names of OpenBao. |
+| `global.broker.audience` | `""` | The audience of a JWT login. With an empty value, the audience is `https://<first entry of global.broker.httpRoute.hostnames>`. |
 | `global.broker.loginTokenTTL` | `5m` | The lifetime of the OpenBao token of a login, from 1m to 24h. |
 | `global.broker.trust.maxStatements` | `20` | The largest number of statements in a trust annotation, from 1 to 100. |
-| `global.broker.trust.statementsInfo.enabled` | `false` | When this key is true, project-sync exports the metric `drover.sync.trust.statements.info`. The metric has the issuer, the bound claims or the IAM role, and the project role of each valid statement. The claim values that a tenant writes are then in the metrics backend. |
+| `global.broker.trust.statementsInfo.enabled` | `false` | When this key is true, project-sync exports each valid trust statement in the metric `drover.sync.trust.statements.info`. The claim values that a tenant writes are then in the metrics backend. |
 | `global.broker.credentials.ttl` | `15m` | The lifetime of a credential. |
 | `global.broker.credentials.maxTTL` | `2h` | The longest lifetime that a client can request. |
 | `global.broker.rancherUrl` | `""` | The Rancher URL through which OpenBao reaches the clusters. With an empty value, the URL is `https://<first entry of httpRoute.hostnames>`. |

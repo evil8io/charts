@@ -17,7 +17,10 @@ metadata:
       annotation field.cattle.io/projectId, except a namespace in the System or
       the Default project. Kyverno reads the annotation of the stored namespace,
       so Kyverno does not change the two objects for an update that the API
-      server rejects.
+      server rejects. While the GlobalContextEntry drover-namespaces is not
+      loaded, Kyverno does not create, change, or delete the two objects. For a
+      namespace with the annotation, this also applies while the System or the
+      Default project is not known.
 spec:
   evaluation:
     synchronize:
@@ -43,6 +46,8 @@ spec:
   variables:
     - name: nsAll
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+    - name: entryLoaded
+      expression: 'globalContext.Get("drover-namespaces", "") == null ? false : true'
     - name: live
       expression: 'dyn(resource.Get("v1", "namespaces", "", object.metadata.name))'
     - name: trigger
@@ -57,8 +62,9 @@ spec:
     {{- include "drover-policies.excludedProjectVariables" . | nindent 4 }}
     - name: governed
       expression: >-
-        variables.excludedProjectsKnown && variables.hasProject &&
-        !(variables.projectId in variables.excludedProjectIds)
+        !variables.entryLoaded || (variables.projectAnnotation != "" && !variables.excludedProjectsKnown)
+        ? {}["the namespaces entry is not loaded yet, or the System or the Default project is not known"]
+        : variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
     - name: terminating
       expression: >-
         variables.nsAll.exists(ns,

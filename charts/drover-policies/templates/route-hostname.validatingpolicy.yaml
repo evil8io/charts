@@ -20,8 +20,8 @@ metadata:
       of their listener) and wildcard hostnames (they capture all unclaimed
       names). It reads the project from the annotation field.cattle.io/projectId
       of the namespace, and it blocks every Gateway-parented route when the
-      annotation does not name a project of this cluster. Service-parented
-      (GAMMA) routes are exempt.
+      annotation does not name a project of this cluster, or while the cluster
+      id is not known. Service-parented (GAMMA) routes are exempt.
 spec:
   evaluation:
     background:
@@ -53,6 +53,7 @@ spec:
     - name: servicesAll
       expression: 'globalContext.Get("drover-services", "") == null ? [] : globalContext.Get("drover-services", "")'
     {{- include "drover-policies.projectVariables" (dict "ns" "namespaceObject") | nindent 4 }}
+    {{- include "drover-policies.projectUnknownVariable" . | nindent 4 }}
     - name: isNorthSouth
       expression: >-
         object.spec.?parentRefs.orValue([]).exists(pr,
@@ -110,4 +111,8 @@ spec:
         !variables.governed || variables.conflictingServices.size() == 0
       messageExpression: >-
         'This route uses a hostname that is in use by a platform Service: ' + variables.conflictingServices.join(', ') + '. Use another hostname.'
+    - expression: >-
+        !(variables.projectUnknown && variables.isNorthSouth)
+      message: >-
+        The project of this namespace is not known yet. Try again in a minute.
 {{- end }}

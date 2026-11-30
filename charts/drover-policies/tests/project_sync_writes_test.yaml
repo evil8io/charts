@@ -1,0 +1,132 @@
+---
+suite: project-sync writes
+
+templates:
+  - templates/project-sync-writes.validatingadmissionpolicy.yaml
+  - templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+
+release:
+  name: drover-policies
+  namespace: kyverno
+
+tests:
+  - it: matches each request of the project-sync user, fails closed, and denies a request that the policy does not allow
+    asserts:
+      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+        equal:
+          path: metadata.name
+          value: drover.project-sync-writes
+      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+        equal:
+          path: spec.failurePolicy
+          value: Fail
+      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+        equal:
+          path: spec.matchConstraints.resourceRules
+          value:
+            - apiGroups:
+                - "*"
+              apiVersions:
+                - "*"
+              operations:
+                - "*"
+              resources:
+                - "*/*"
+      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+        equal:
+          path: spec.matchConditions
+          value:
+            - name: project-sync-user
+              expression: request.userInfo.username == "u-drover-project-sync"
+      - template: templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+        equal:
+          path: spec
+          value:
+            policyName: drover.project-sync-writes
+            validationActions:
+              - Deny
+  - it: allows a binding of an extra role only when the role is in the bindings value
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    set:
+      policies.project-sync-writes.bindings:
+        - clusterRole: drover:public-read
+        - role: drover:public-read
+          namespace: kube-public
+    asserts:
+      - matchRegex:
+          path: spec.variables[?(@.name == "clusterRoleBindingWrite")].expression
+          pattern: 'object\.roleRef\.name in \["drover:public-read"\]'
+      - matchRegex:
+          path: spec.variables[?(@.name == "roleBindingWrite")].expression
+          pattern: 'object\.roleRef\.name\) in \["kube-public/drover:public-read"\]'
+  - it: does not allow a binding of an extra role when the bindings value is empty
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    asserts:
+      - matchRegex:
+          path: spec.variables[?(@.name == "clusterRoleBindingWrite")].expression
+          pattern: 'object\.roleRef\.name in \[\]'
+      - matchRegex:
+          path: spec.variables[?(@.name == "roleBindingWrite")].expression
+          pattern: 'object\.roleRef\.name\) in \[\]'
+  - it: reads the keys of drover under managedPrefix
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    set:
+      managedPrefix: example.com/
+    asserts:
+      - matchRegex:
+          path: spec.variables[?(@.name == "project")].expression
+          pattern: '"example\.com/tenant-project" in variables\.labels'
+      - matchRegex:
+          path: spec.variables[?(@.name == "namespaceUpdate")].expression
+          pattern: 'k in \["example\.com/synced-labels","example\.com/synced-annotations"\]'
+  - it: lets the project-sync user change only the copy keys, its records, and the project annotation of an account namespace or of drover-openbao without a project
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    set:
+      policies.project-sync-writes.labelKeys:
+        - evil8.io/cost-center
+        - project.name
+      policies.project-sync-writes.annotationKeys:
+        - project.display_name
+    asserts:
+      - matchRegex:
+          path: spec.variables[?(@.name == "namespaceUpdate")].expression
+          pattern: 'variables\.changedLabels\.all\(k, k in \["evil8\.io/cost-center","project\.name"\]\)'
+      - matchRegex:
+          path: spec.variables[?(@.name == "namespaceUpdate")].expression
+          pattern: 'variables\.changedAnnotations\.all\(k, k in \["project\.display_name"\]'
+      - matchRegex:
+          path: spec.variables[?(@.name == "namespaceCreate")].expression
+          pattern: 'variables\.annotations\.all\(k, k == "field\.cattle\.io/projectId"\)'
+  - it: denies a binding of a project role in a platform namespace
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    set:
+      policies.namespace-platform-metadata.namespaces:
+        - cattle-system
+      policies.namespace-platform-name.deniedPrefixes:
+        - kube-
+        - drover-
+    asserts:
+      - equal:
+          path: spec.variables[?(@.name == "platformNamespace")].expression
+          value: >-
+            request.namespace in ["cattle-system"] ||
+            ["kube-","drover-"].exists(p, request.namespace.startsWith(p))
+      - matchRegex:
+          path: spec.variables[?(@.name == "roleBindingWrite")].expression
+          pattern: '!variables\.platformNamespace && variables\.namespaceProject\.endsWith'
+  - it: denies a change of the spec, the status, or the metadata of a project, except an annotation under managedPrefix
+    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    asserts:
+      - matchRegex:
+          path: spec.variables[?(@.name == "projectUpdate")].expression
+          pattern: 'object\.spec == oldObject\.spec.*object\.status == oldObject\.status[\s\S]*object\.metadata\[k\] == oldObject\.metadata\[k\]'
+  - it: renders nothing when the policy is off
+    set:
+      policies.project-sync-writes.enabled: false
+    asserts:
+      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+        hasDocuments:
+          count: 0

@@ -26,6 +26,9 @@ projectPolicy:
   requiredAnnotations:
     - evil8.io/owner
 
+clusterProxyConfig:
+  enabled: true
+
 httpRoute:
   parentRefs:
     - name: rancher

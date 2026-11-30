@@ -37,6 +37,14 @@
               "minimum": 0,
               "type": "integer"
             },
+            "maxWatchConnections": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxWatchConnectionsPerCaller": {
+              "minimum": 0,
+              "type": "integer"
+            },
             "maxWatchNamespaces": {
               "minimum": 0,
               "type": "integer"
@@ -106,7 +114,10 @@
       "additionalProperties": false,
       "properties": {
         "enabled": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "type": "object"
@@ -149,6 +160,28 @@
                 "ttl": {
                   "pattern": "^([0-9]+(h|m|s))+$",
                   "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "httpRoute": {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "hostnames": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "parentRefs": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
                 }
               },
               "type": "object"
@@ -491,7 +524,7 @@
       "properties": {
         "hook": {
           "additionalProperties": false,
-          "description": "The hook Jobs that write and delete the Rancher RBAC of the service user.",
+          "description": "The hook Jobs for the Rancher RBAC of the service users, the OpenBao roles, and the seal key.",
           "properties": {
             "image": {
               "minLength": 1,

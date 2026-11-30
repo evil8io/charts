@@ -1,0 +1,13 @@
+{{- if (index .Values.policies "project-sync-writes").enabled }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: drover.project-sync-writes
+  labels:
+    {{- include "drover-policies.labels" . | nindent 4 }}
+spec:
+  policyName: drover.project-sync-writes
+  validationActions:
+    - Deny
+{{- end }}

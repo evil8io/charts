@@ -152,9 +152,7 @@ u-drover-project-sync
   verbs:
     - get
     - list
-    - watch
     - create
-    - delete
 - apiGroups:
     - ""
   resources:
@@ -170,12 +168,19 @@ u-drover-project-sync
     - rbac.authorization.k8s.io
   resources:
     - roles
+  verbs:
+    - get
+    - list
+    - create
+    - update
+- apiGroups:
+    - rbac.authorization.k8s.io
+  resources:
     - rolebindings
     - clusterrolebindings
   verbs:
     - get
     - list
-    - watch
     - create
     - update
     - delete
@@ -224,6 +229,14 @@ u-drover-project-sync
     - list
     - watch
     - patch
+{{- end }}
+{{- end }}
+
+{{- define "drover.clusterProxyConfig.enabled" -}}
+{{- $enabled := .Values.clusterProxyConfig.enabled }}
+{{- if kindIs "bool" $enabled }}
+{{- if $enabled }}true{{ end }}
+{{- else if .Values.projectSync.serviceAccounts.enabled }}true
 {{- end }}
 {{- end }}
 
@@ -295,26 +308,26 @@ http://{{ include "drover.openbao.fullname" . }}-active.{{ .Release.Namespace }}
 {{- else if .Values.httpRoute.hostnames }}
 {{- printf "https://%s" (first .Values.httpRoute.hostnames) }}
 {{- else }}
-{{- fail "projectSync.serviceAccounts.enabled needs global.broker.rancherUrl or httpRoute.hostnames, because OpenBao reaches the clusters through the Rancher proxy" }}
+{{- fail "projectSync.serviceAccounts.enabled needs global.broker.rancherUrl or the top-level httpRoute.hostnames, because OpenBao reaches the clusters through the Rancher proxy" }}
 {{- end }}
 {{- end }}
 
 {{- define "drover.broker.awsServerId" -}}
-{{- $hosts := .Values.openbao.server.gateway.httpRoute.hosts }}
+{{- $hosts := .Values.global.broker.httpRoute.hostnames }}
 {{- if not $hosts }}
-{{- fail "global.broker.aws.enabled needs a host in openbao.server.gateway.httpRoute.hosts, because OpenBao requires the first host as the value of the X-Vault-AWS-IAM-Server-ID header" }}
+{{- fail "global.broker.aws.enabled needs a host in global.broker.httpRoute.hostnames, because we set the first host as the value that OpenBao requires in the X-Vault-AWS-IAM-Server-ID header" }}
 {{- end }}
 {{- first $hosts }}
 {{- end }}
 
 {{- define "drover.broker.audience" -}}
-{{- $hosts := .Values.openbao.server.gateway.httpRoute.hosts }}
+{{- $hosts := .Values.global.broker.httpRoute.hostnames }}
 {{- if .Values.global.broker.audience }}
 {{- .Values.global.broker.audience }}
 {{- else if $hosts }}
 {{- printf "https://%s" (first $hosts) }}
 {{- else }}
-{{- fail "projectSync.serviceAccounts.enabled needs global.broker.audience or a host in openbao.server.gateway.httpRoute.hosts, because every JWT login role binds the audience" }}
+{{- fail "projectSync.serviceAccounts.enabled needs global.broker.audience or a host in global.broker.httpRoute.hostnames, because project-sync binds the audience in every JWT login role" }}
 {{- end }}
 {{- end }}
 

@@ -87,6 +87,12 @@ spec:
             {{- if .Values.apiFilter.fanout.maxInflightPerCaller }}
             - "--fanout-max-inflight-per-caller={{ .Values.apiFilter.fanout.maxInflightPerCaller }}"
             {{- end }}
+            {{- if .Values.apiFilter.fanout.maxWatchConnections }}
+            - "--fanout-max-watch-connections={{ .Values.apiFilter.fanout.maxWatchConnections }}"
+            {{- end }}
+            {{- if .Values.apiFilter.fanout.maxWatchConnectionsPerCaller }}
+            - "--fanout-max-watch-connections-per-caller={{ .Values.apiFilter.fanout.maxWatchConnectionsPerCaller }}"
+            {{- end }}
             {{- end }}
             - "--log-level={{ .Values.logLevel }}"
             {{- if .Values.rancher.insecureSkipVerify }}

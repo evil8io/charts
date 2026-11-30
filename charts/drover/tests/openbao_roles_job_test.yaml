@@ -233,7 +233,7 @@ tests:
     set:
       projectSync.serviceAccounts.enabled: true
       global.broker.aws.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
         - other.example.com
     documentIndex: 0
@@ -250,7 +250,7 @@ tests:
       global.broker.aws.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: global\.broker\.aws\.enabled needs a host in openbao\.server\.gateway\.httpRoute\.hosts
+          errorPattern: global\.broker\.aws\.enabled needs a host in global\.broker\.httpRoute\.hostnames
   - it: enables and configures the aws mount from the client config, and disables the mount without it
     set:
       projectSync.serviceAccounts.enabled: true

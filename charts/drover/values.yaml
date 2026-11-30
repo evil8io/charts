@@ -25,9 +25,9 @@ serviceUser:
   password:
     refreshInterval: 2160h
     length: 32
-  # The hook Jobs that write and delete the Rancher RBAC of the service user.
+  # The hook Jobs for the Rancher RBAC of the service users, the OpenBao roles, and the seal key.
   hook:
-    image: docker.io/dtzar/helm-kubectl:4.3.0
+    image: docker.io/dtzar/helm-kubectl:4.3.0@sha256:d5ecd564b636549b4f20012e713dcbac7af4dcac20665e2ca87663452d6654e6
     # The kubectl discovery of a Rancher cluster needs more than 64Mi.
     resources:
       requests:
@@ -70,6 +70,12 @@ apiFilter:
     maxInflight: 0
     # Part of maxInflight that the requests of one caller hold at a time. Zero selects the default of the service.
     maxInflightPerCaller: 0
+    # Upstream watch connections of the merged watches of one replica above which a new merged watch answers 429. Zero selects the default of the service.
+    # The memory of a replica grows with this limit, so we raise it only together with the memory limit of the pod.
+    maxWatchConnections: 0
+    # Upstream watch connections of the merged watches of one caller above which a new merged watch of that caller answers 429. Zero selects the default of the service.
+    # The memory of a replica grows with this limit, so we raise it only together with the memory limit of the pod.
+    maxWatchConnectionsPerCaller: 0
   annotations: {}
   resources:
     requests:
@@ -158,8 +164,11 @@ httpRoute:
 
 # A Kyverno GeneratingPolicy that writes an enabled ClusterProxyConfig into the namespace of every
 # cluster except local. The Rancher proxy then accepts a ServiceAccount token of a downstream cluster.
+# With null, we render the policy only with projectSync.serviceAccounts.enabled, because only the
+# project ServiceAccounts and OpenBao log in with such a token. Without the policy, the Rancher proxy
+# does not accept the token of any ServiceAccount of a downstream cluster.
 clusterProxyConfig:
-  enabled: true
+  enabled: null
 
 # The CiliumNetworkPolicies of the drover pods.
 ciliumNetworkPolicy:
@@ -192,8 +201,19 @@ global:
       # The AWS accounts of the IAM roles that are valid in a statement. With an empty list,
       # an IAM role of every account is valid.
       allowedAccounts: []
+    # The HTTPRoute of OpenBao for the clients outside the cluster. We route the health path, the
+    # login path of each JWT issuer, and the login path of the AWS auth method. We also route each
+    # path under /v1/kubernetes, which contains the mounts of the Kubernetes secrets engine with
+    # their credential paths. The UI, the other sys endpoints, and the login of the admin role are
+    # thus not reachable from outside the cluster.
+    httpRoute:
+      enabled: false
+      # For example [{name: rancher, namespace: gateway}].
+      parentRefs: []
+      # For example [openbao.example.com].
+      hostnames: []
     # The audience of every JWT login role. With an empty value, the audience is
-    # https://<first host of openbao.server.gateway.httpRoute.hosts>.
+    # https://<first entry of global.broker.httpRoute.hostnames>.
     audience: ""
     # The lifetime of the OpenBao token of a login through a login role, from 1m to 24h.
     loginTokenTTL: 5m
@@ -215,7 +235,7 @@ global:
       ttl: 15m
       maxTTL: 2h
     # The Rancher URL through which OpenBao reaches the clusters. OpenBao verifies its certificate.
-    # Empty selects https://<first httpRoute hostname>.
+    # With an empty value, the URL is https://<first entry of the top-level httpRoute.hostnames>.
     rancherUrl: ""
     # The lifetime that project-sync requests for the token of the OpenBao ServiceAccount of a
     # cluster. The API server can shorten it, and project-sync writes a new token at half of it.
@@ -399,8 +419,3 @@ openbao:
             }
           }
           service_registration "kubernetes" {}
-    gateway:
-      httpRoute:
-        enabled: false
-        parentRefs: []
-        hosts: []

@@ -1,4 +1,4 @@
-{{- if .Values.clusterProxyConfig.enabled }}
+{{- if include "drover.clusterProxyConfig.enabled" . }}
 apiVersion: policies.kyverno.io/v1
 kind: GeneratingPolicy
 metadata:

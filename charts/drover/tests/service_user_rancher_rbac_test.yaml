@@ -101,9 +101,30 @@ tests:
                 - globalroles
                 - globalrolebindings
               verbs:
-                - get
                 - create
+            - apiGroups:
+                - management.cattle.io
+              resources:
+                - roletemplates
+                - globalroles
+              resourceNames:
+                - drover
+                - drover-project-sync
+              verbs:
+                - get
                 - patch
+                - delete
+            - apiGroups:
+                - management.cattle.io
+              resources:
+                - globalrolebindings
+              resourceNames:
+                - drover
+                - drover-user-base
+                - drover-project-sync
+                - drover-project-sync-user-base
+              verbs:
+                - get
                 - delete
             - apiGroups:
                 - management.cattle.io
@@ -115,6 +136,14 @@ tests:
                 - user-base
               verbs:
                 - bind
+            - apiGroups:
+                - management.cattle.io
+              resources:
+                - globalroles
+              resourceNames:
+                - drover
+                - drover-project-sync
+              verbs:
                 - escalate
             - apiGroups:
                 - management.cattle.io
@@ -168,9 +197,7 @@ tests:
             verbs:
               - get
               - list
-              - watch
               - create
-              - delete
   - it: widens the hook rules when project-sync keeps ServiceAccounts
     template: templates/serviceuser-rancher-rbac.yaml
     documentIndex: 1
@@ -219,9 +246,7 @@ tests:
             verbs:
               - get
               - list
-              - watch
               - create
-              - delete
       - contains:
           path: rules
           content:
@@ -243,12 +268,22 @@ tests:
               - rbac.authorization.k8s.io
             resources:
               - roles
+            verbs:
+              - get
+              - list
+              - create
+              - update
+      - contains:
+          path: rules
+          content:
+            apiGroups:
+              - rbac.authorization.k8s.io
+            resources:
               - rolebindings
               - clusterrolebindings
             verbs:
               - get
               - list
-              - watch
               - create
               - update
               - delete
@@ -434,7 +469,7 @@ tests:
           path: spec.template.spec.containers[0].command[2]
           pattern: '(?s)deadline=\$\(\(\$\(date \+%s\) \+ 120\)\)\nuntil users=\$\(kubectl get user\.management\.cattle\.io u-drover u-drover-project-sync --ignore-not-found --output name\) && \[ -z "\$users"
             \]; do.*a service user still exists after 120s: \$users.*exit 1.*sleep 5\ndone\n$'
-  - it: gives both hook Jobs the same pod spec
+  - it: gives both hook Jobs the same pod spec except the image, and pins the image of each Job by digest
     asserts:
       - template: templates/serviceuser-rancher-rbac-job.yaml
         equal:
@@ -453,13 +488,13 @@ tests:
           path: spec.template.spec.automountServiceAccountToken
           value: true
       - template: templates/serviceuser-rancher-rbac-job.yaml
-        equal:
+        matchRegex:
           path: spec.template.spec.containers[0].image
-          value: docker.io/dtzar/helm-kubectl:4.3.0
+          pattern: ^docker\.io/dtzar/helm-kubectl:[^@]+@sha256:[a-f0-9]{64}$
       - template: templates/serviceuser-rancher-rbac-delete-job.yaml
-        equal:
+        matchRegex:
           path: spec.template.spec.containers[0].image
-          value: docker.io/dtzar/helm-kubectl:4.3.0
+          pattern: ^docker\.io/dtzar/helm-kubectl:[^@]+@sha256:[a-f0-9]{64}$
       - template: templates/serviceuser-rancher-rbac-job.yaml
         equal:
           path: spec.template.spec.containers[0].env

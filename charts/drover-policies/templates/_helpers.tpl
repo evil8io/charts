@@ -56,11 +56,13 @@ services:
 
 {{- define "drover-policies.gceReaders" -}}
 namespaces:
+  - namespace-orphan
   - namespace-project
   - namespace-quotas
   - route-hostname
   - listenerset-hostname
   - prometheus-monitors
+  - reserved-project-accounts
 clusterrolebindings:
   - namespace-project
 httproutes:
@@ -116,6 +118,13 @@ services:
 - name: projectId
   expression: >-
     {{ include "drover-policies.projectOf" "variables.projectAnnotation" }}
+{{- end }}
+
+{{- /* CEL variable: true for a namespace with the project annotation while the cluster id is not known. Put it after the project variables. */ -}}
+{{- define "drover-policies.projectUnknownVariable" -}}
+- name: projectUnknown
+  expression: >-
+    variables.projectAnnotation != "" && variables.clusterId == ""
 {{- end }}
 
 {{- /* CEL variables for the System and the Default project, the projects of kube-system and default. Put them after the project variables. */ -}}

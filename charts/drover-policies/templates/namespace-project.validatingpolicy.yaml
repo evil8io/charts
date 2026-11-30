@@ -14,10 +14,11 @@ metadata:
     policies.kyverno.io/subject: Namespace
     policies.kyverno.io/description: >-
       Denies a Namespace that is created without the annotation
-      field.cattle.io/projectId when the requester holds the namespace-edit
-      ClusterRole of one or more Rancher projects, passes the manage-namespaces
-      check for them, and may not manage the namespaces of every project. The
-      message lists the annotation values to choose from, each with the
+      field.cattle.io/projectId or with an empty annotation. Applies when the
+      requester has the namespaces-edit ClusterRole of one or more Rancher
+      projects and passes the manage-namespaces check for at least one of them.
+      A requester who may manage the namespaces of every project is exempt.
+      The message lists the annotation values to choose from, each with the
       display name of the project when a namespace of the project has the
       name annotation.
 spec:
@@ -39,8 +40,7 @@ spec:
   matchConditions:
     - name: no-project-annotation
       expression: >-
-        !has(object.metadata.annotations) ||
-        !("field.cattle.io/projectId" in object.metadata.annotations)
+        {{ include "drover-policies.projectAnnotation" "object" }} == ""
   variables:
     - name: nsAll
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'

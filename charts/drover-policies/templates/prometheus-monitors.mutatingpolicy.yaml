@@ -16,7 +16,10 @@ metadata:
       ServiceMonitor, on CREATE and UPDATE, when the annotation
       field.cattle.io/projectId of the namespace names a Rancher project other
       than System and Default, or does not name a project of this cluster.
+      While the System and the Default project are not known, Kyverno rejects
+      the request for a namespace with the annotation.
 spec:
+  failurePolicy: Fail
   evaluation:
     background:
       enabled: false
@@ -39,7 +42,9 @@ spec:
     {{- include "drover-policies.excludedProjectVariables" . | nindent 4 }}
     - name: restricted
       expression: >-
-        variables.excludedProjectsKnown && variables.hasProject &&
+        variables.projectAnnotation != "" && !variables.excludedProjectsKnown
+        ? {}["The System project and the Default project of this cluster are not known yet. Try again in a minute."]
+        : variables.excludedProjectsKnown && variables.hasProject &&
         !(variables.projectId in variables.excludedProjectIds)
   mutations:
     - patchType: JSONPatch

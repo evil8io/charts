@@ -12,6 +12,9 @@ release:
 values:
   - ../ci/default-values.yaml
 
+set:
+  projectSync.serviceAccounts.enabled: true
+
 tests:
   - it: triggers on a created Rancher cluster other than local
     template: templates/clusterproxyconfig.generatingpolicy.yaml
@@ -91,6 +94,53 @@ tests:
       - equal:
           path: rules[1].resources
           value:
+            - clusters
+            - projects
+        template: templates/kyverno-rbac.yaml
+        documentIndex: 1
+  - it: renders no policy and no Kyverno rule by default without the project ServiceAccounts
+    set:
+      projectSync.serviceAccounts.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/clusterproxyconfig.generatingpolicy.yaml
+      - notContains:
+          path: rules
+          content:
+            apiGroups:
+              - management.cattle.io
+            resources:
+              - clusterproxyconfigs
+            verbs:
+              - create
+              - delete
+              - get
+              - list
+              - patch
+              - update
+              - watch
+        template: templates/kyverno-rbac.yaml
+        documentIndex: 0
+      - equal:
+          path: rules[1].resources
+          value:
+            - clusters
+            - projects
+        template: templates/kyverno-rbac.yaml
+        documentIndex: 1
+  - it: renders the policy and the Kyverno read rule for the cluster proxy configs without the project ServiceAccounts when turned on
+    set:
+      projectSync.serviceAccounts.enabled: false
+      clusterProxyConfig.enabled: true
+    asserts:
+      - isKind:
+          of: GeneratingPolicy
+        template: templates/clusterproxyconfig.generatingpolicy.yaml
+      - equal:
+          path: rules[1].resources
+          value:
+            - clusterproxyconfigs
             - clusters
             - projects
         template: templates/kyverno-rbac.yaml

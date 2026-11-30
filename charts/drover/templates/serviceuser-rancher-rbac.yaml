@@ -32,9 +32,30 @@ rules:
       - globalroles
       - globalrolebindings
     verbs:
-      - get
       - create
+  - apiGroups:
+      - management.cattle.io
+    resources:
+      - roletemplates
+      - globalroles
+    resourceNames:
+      - {{ $fullname }}
+      - {{ $projectSync }}
+    verbs:
+      - get
       - patch
+      - delete
+  - apiGroups:
+      - management.cattle.io
+    resources:
+      - globalrolebindings
+    resourceNames:
+      - {{ $fullname }}
+      - {{ $fullname }}-user-base
+      - {{ $projectSync }}
+      - {{ $projectSync }}-user-base
+    verbs:
+      - get
       - delete
   - apiGroups:
       - management.cattle.io
@@ -46,6 +67,14 @@ rules:
       - user-base
     verbs:
       - bind
+  - apiGroups:
+      - management.cattle.io
+    resources:
+      - globalroles
+    resourceNames:
+      - {{ $fullname }}
+      - {{ $projectSync }}
+    verbs:
       - escalate
   - apiGroups:
       - management.cattle.io

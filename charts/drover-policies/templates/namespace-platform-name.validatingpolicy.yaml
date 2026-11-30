@@ -14,9 +14,10 @@ metadata:
     policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: Namespace
     policies.kyverno.io/description: >-
-      Denies a Namespace that a Rancher user creates with a name in the list
-      of the platform namespaces or with a platform prefix, when the
-      requester may not patch every namespace of the cluster.
+      Denies a Namespace that a Rancher user or a ServiceAccount creates with a
+      name in the platform namespace list or with a platform prefix. A
+      requester with permission to patch every namespace of the cluster is
+      exempt. Skips the ServiceAccounts of the namespaces in that list.
 spec:
   evaluation:
     background:
@@ -34,10 +35,12 @@ spec:
         resources:
           - namespaces
   matchConditions:
-    - name: rancher-user
+    - name: rancher-user-or-tenant-service-account
       expression: >-
-        has(request.userInfo.groups) &&
-        "system:cattle:authenticated" in request.userInfo.groups
+        (has(request.userInfo.groups) &&
+        "system:cattle:authenticated" in request.userInfo.groups) ||
+        (request.userInfo.username.startsWith("system:serviceaccount:") &&
+        !(request.userInfo.username.split(":")[2] in {{ toJson $platform.namespaces }}))
   variables:
     - name: allowed
       expression: |-

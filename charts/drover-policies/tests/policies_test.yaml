@@ -16,6 +16,7 @@ templates:
   - templates/generated-integrity.validatingadmissionpolicy.yaml
   - templates/generated-integrity.validatingadmissionpolicybinding.yaml
   - templates/managed-metadata.validatingadmissionpolicy.yaml
+  - templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
   - templates/managed-metadata.validatingadmissionpolicybinding.yaml
   - templates/managed-rolebindings.validatingadmissionpolicy.yaml
   - templates/managed-rolebindings.validatingadmissionpolicybinding.yaml
@@ -304,6 +305,28 @@ tests:
         equal:
           path: spec.variables[?(@.name == "hasProject")].expression
           value: variables.clusterId != "" && variables.projectAnnotation != ""
+  - it: denies a Gateway-parented route or a listener set in a project namespace while the cluster id is not known
+    asserts:
+      - template: templates/route-hostname.validatingpolicy.yaml
+        equal:
+          path: spec.variables[?(@.name == "projectUnknown")].expression
+          value: variables.projectAnnotation != "" && variables.clusterId == ""
+      - template: templates/route-hostname.validatingpolicy.yaml
+        contains:
+          path: spec.validations
+          content:
+            expression: '!(variables.projectUnknown && variables.isNorthSouth)'
+            message: The project of this namespace is not known yet. Try again in a minute.
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        equal:
+          path: spec.variables[?(@.name == "projectUnknown")].expression
+          value: variables.projectAnnotation != "" && variables.clusterId == ""
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        contains:
+          path: spec.validations
+          content:
+            expression: '!variables.projectUnknown'
+            message: The project of this namespace is not known yet. Try again in a minute.
   - it: generates nothing for a namespace that is terminating
     template: templates/namespace-quotas.generatingpolicy.yaml
     asserts:
@@ -317,6 +340,18 @@ tests:
       - matchRegex:
           path: spec.variables[?(@.name=="resources")].expression
           pattern: '^\(!variables\.governed \|\| variables\.terminating\) \? \[\] : \['
+  - it: fails the quota policy instead of an empty result while the namespaces entry is not loaded or the System or Default project is not known
+    template: templates/namespace-quotas.generatingpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.variables[?(@.name == "entryLoaded")].expression
+          value: 'globalContext.Get("drover-namespaces", "") == null ? false : true'
+      - matchRegex:
+          path: spec.variables[?(@.name == "governed")].expression
+          pattern: '^!variables\.entryLoaded \|\| \(variables\.projectAnnotation != "" && !variables\.excludedProjectsKnown\)\s+\? \{\}\["[^"]+"\]\s+: variables\.hasProject'
+      - matchRegex:
+          path: spec.variables[?(@.name == "resources")].expression
+          pattern: '^\(!variables\.governed \|\| variables\.terminating\) \? \[\] : \['
   - it: skips a terminating monitor in the existing-monitors policy
     template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
     asserts:
@@ -328,17 +363,26 @@ tests:
   - it: restricts the monitors and generates the quota in a namespace without a trusted project
     asserts:
       - template: templates/prometheus-monitors.mutatingpolicy.yaml
-        equal:
+        matchRegex:
           path: spec.variables[?(@.name == "restricted")].expression
-          value: variables.excludedProjectsKnown && variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
+          pattern: ': variables\.excludedProjectsKnown && variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
       - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "restricted")].expression
           value: variables.excludedProjectsKnown && variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
       - template: templates/namespace-quotas.generatingpolicy.yaml
-        equal:
+        matchRegex:
           path: spec.variables[?(@.name == "governed")].expression
-          value: variables.excludedProjectsKnown && variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
+          pattern: ': variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
+  - it: fails a monitor write in a project namespace while the System or the Default project is not known
+    template: templates/prometheus-monitors.mutatingpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.failurePolicy
+          value: Fail
+      - matchRegex:
+          path: spec.variables[?(@.name == "restricted")].expression
+          pattern: '^variables\.projectAnnotation != "" && !variables\.excludedProjectsKnown \? \{\}\["The System project and the Default project of this cluster are not known yet\. Try again in a minute\."\] : '
   - it: matches a namespace by its project annotation, not by its label
     asserts:
       - template: templates/namespace-quotas.generatingpolicy.yaml
@@ -445,7 +489,7 @@ tests:
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: '"keys\.example\.com/synced-labels"'
-  - it: fails closed, matches update only, and skips the rancher namespace service accounts
+  - it: fails closed, matches create and update, and skips the rancher namespace service accounts
     set:
       rancher.namespace: cattle-test
     template: templates/namespace-orphan.validatingpolicy.yaml
@@ -456,10 +500,44 @@ tests:
       - equal:
           path: spec.matchConstraints.resourceRules[0].operations
           value:
+            - CREATE
             - UPDATE
       - matchRegex:
           path: spec.matchConditions[0].expression
           pattern: 'system:serviceaccount:cattle-test:'
+  - it: denies a project annotation that is not <cluster id>:<project id> with the id of this cluster, and every project annotation while the cluster id is not known
+    template: templates/namespace-orphan.validatingpolicy.yaml
+    asserts:
+      - matchRegex:
+          path: spec.matchConditions[1].expression
+          pattern: '\) !=\s+\(has\(oldObject\.metadata\.annotations\)'
+      - equal:
+          path: spec.matchConstraints.resourceRules[0].operations
+          value:
+            - CREATE
+            - UPDATE
+      - matchRegex:
+          path: spec.matchConditions[1].expression
+          pattern: '^request\.operation == "CREATE" \?'
+      - matchRegex:
+          path: spec.variables[?(@.name == "removed")].expression
+          pattern: '^request\.operation == "UPDATE" \?'
+      - matchRegex:
+          path: spec.variables[?(@.name == "invalidProject")].expression
+          pattern: '^variables\.projectAnnotation != "" && \(variables\.clusterId == "" \|\| variables\.projectId == "" \|\| variables\.projectId\.contains\(":"\)\)$'
+      - equal:
+          path: spec.validations[1].expression
+          value: '!variables.invalidProject || variables.unrestricted'
+  - it: matches a namespace with a missing or an empty project annotation in the two namespace-project policies
+    asserts:
+      - template: templates/namespace-project.validatingpolicy.yaml
+        equal:
+          path: spec.matchConditions[0].expression
+          value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
+      - template: templates/namespace-project.mutatingpolicy.yaml
+        equal:
+          path: spec.matchConditions[0].expression
+          value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
   - it: sets the platform metadata on a namespace without a project or in the list, when a value is missing
     set:
       policies.namespace-platform-metadata.namespaces:
@@ -490,7 +568,7 @@ tests:
         matchRegex:
           path: spec.mutations[0].applyConfiguration.expression
           pattern: 'labels: \{"platform.tier":"system"\}'
-  - it: denies a platform namespace name and prefix to a Rancher user who may not patch every namespace
+  - it: denies a platform namespace name and prefix to a Rancher user or a ServiceAccount outside the platform namespaces that may not patch every namespace
     set:
       policies.namespace-platform-metadata.namespaces:
         - kube-system
@@ -502,6 +580,10 @@ tests:
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: '"system:cattle:authenticated" in request.userInfo.groups'
+      - template: templates/namespace-platform-name.validatingpolicy.yaml
+        matchRegex:
+          path: spec.matchConditions[0].expression
+          pattern: 'startsWith\("system:serviceaccount:"\)\s+&& !\(request\.userInfo\.username\.split\(":"\)\[2\] in \["kube-system"\]\)'
       - template: templates/namespace-platform-name.validatingpolicy.yaml
         equal:
           path: spec.validations[0].expression
@@ -523,6 +605,32 @@ tests:
           path: spec.matchConstraints.resourceRules[0].operations
           value:
             - CREATE
+  - it: limits the reserved namespace labels to a requester that can patch every namespace
+    template: templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentIndex: 0
+        matchRegex:
+          path: spec.matchConditions[0].expression
+          pattern: '^\["fleet\.cattle\.io/managed"\]\.exists\(k,'
+      - documentIndex: 0
+        equal:
+          path: spec.matchConstraints.resourceRules[0].operations
+          value:
+            - CREATE
+            - UPDATE
+      - documentIndex: 0
+        equal:
+          path: spec.validations[0].expression
+          value: authorizer.group("").resource("namespaces").check("patch").allowed()
+  - it: renders no reserved label policy without keys
+    set:
+      policies.namespace-reserved-labels.keys: []
+    template: templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
   - it: renders no platform metadata policy with empty labels and annotations
     asserts:
       - template: templates/namespace-platform-metadata.mutatingpolicy.yaml

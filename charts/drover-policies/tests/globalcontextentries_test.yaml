@@ -56,6 +56,20 @@ tests:
         equal:
           path: metadata.name
           value: drover-namespaces
+  - it: keeps the namespaces entry when the namespace-orphan policy is its only enabled reader
+    set:
+      policies.namespace-project.enabled: false
+      policies.namespace-quotas.enabled: false
+      policies.route-hostname.enabled: false
+      policies.listenerset-hostname.enabled: false
+      policies.prometheus-monitors.enabled: false
+      policies.reserved-project-accounts.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: drover-namespaces
   - it: keeps an entry with an explicit enabled
     set:
       policies.route-hostname.enabled: false

@@ -1,0 +1,72 @@
+{{- if (index .Values.policies "reserved-project-accounts").enabled }}
+{{- $tenantProject := printf "%stenant-project" .Values.managedPrefix | toJson }}
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: drover.reserved-project-accounts
+  labels:
+    {{- include "drover-policies.labels" . | nindent 4 }}
+  annotations:
+    policies.kyverno.io/title: Deny Accounts of the System and Default Projects
+    policies.kyverno.io/category: Multi-Tenancy
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Namespace, ServiceAccount, Role, RoleBinding, ClusterRoleBinding
+    policies.kyverno.io/description: >-
+      Denies a Namespace, a ServiceAccount, a Role, a RoleBinding, or a
+      ClusterRoleBinding on CREATE and UPDATE when its label
+      {{ printf "%stenant-project" .Values.managedPrefix }} has the id of the
+      System project or the Default project of this cluster. No requester is
+      exempt. While the two projects are not known, Kyverno denies each such
+      object with a non-empty label.
+spec:
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - namespaces
+          - serviceaccounts
+      - apiGroups:
+          - rbac.authorization.k8s.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - roles
+          - rolebindings
+          - clusterrolebindings
+  matchConditions:
+    - name: tenant-project-label
+      expression: >-
+        has(object.metadata.labels) && {{ $tenantProject }} in object.metadata.labels
+  variables:
+    - name: nsAll
+      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+    {{- include "drover-policies.projectVariables" (dict "ns" "object") | nindent 4 }}
+    {{- include "drover-policies.excludedProjectVariables" . | nindent 4 }}
+    - name: project
+      expression: object.metadata.labels[{{ $tenantProject }}]
+  validations:
+    - expression: >-
+        variables.project == "" ||
+        (variables.excludedProjectsKnown && !(variables.project in variables.excludedProjectIds))
+      messageExpression: >-
+        variables.excludedProjectsKnown ?
+        "The label {{ printf "%stenant-project" .Values.managedPrefix }} cannot contain the id " + variables.project +
+        " of the System project or the Default project. Remove the label, or set it to the id of another project." :
+        "The System project and the Default project of this cluster are not known yet. Try again in a minute."
+{{- end }}

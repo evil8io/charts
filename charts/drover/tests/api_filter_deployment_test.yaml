@@ -16,10 +16,10 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/evil8io/drover:0.31.0
+          value: ghcr.io/evil8io/drover:0.32.0
       - equal:
           path: metadata.labels["app.kubernetes.io/version"]
-          value: "0.31.0"
+          value: "0.32.0"
   - it: takes the image tag from the values
     set:
       image.tag: 1.2.3
@@ -135,6 +135,23 @@ tests:
             - --fanout-max-namespaces=500
             - --fanout-max-watch-namespaces=200
             - --fanout-max-inflight-per-caller=8
+            - --log-level=info
+  - it: renders the fanout watch connection limits when set
+    set:
+      apiFilter.fanout.enabled: true
+      apiFilter.fanout.maxWatchConnections: 2048
+      apiFilter.fanout.maxWatchConnectionsPerCaller: 512
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value:
+            - api-filter
+            - --upstream=https://rancher.cattle-system.svc
+            - --token-file=/var/run/secrets/drover/token/token
+            - --cache-ttl=15s
+            - --fanout
+            - --fanout-max-watch-connections=2048
+            - --fanout-max-watch-connections-per-caller=512
             - --log-level=info
   - it: sets the per-caller limits and the fan-out in-flight cap
     set:

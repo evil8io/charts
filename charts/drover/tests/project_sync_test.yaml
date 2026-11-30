@@ -92,7 +92,7 @@ tests:
   - it: renders the service-accounts arg and the openbao args when project-sync keeps ServiceAccounts
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -117,7 +117,7 @@ tests:
   - it: rejects two equal bindings entries
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -130,7 +130,7 @@ tests:
   - it: renders the trust-statements-info arg when global.broker.trust.statementsInfo.enabled is true
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -142,7 +142,7 @@ tests:
   - it: renders one bind arg for each binding after the trust-file arg
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -173,7 +173,7 @@ tests:
   - it: takes the openbao rancher URL from global.broker.rancherUrl over the hostname
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       global.broker.rancherUrl: https://rancher.internal.example.com
       httpRoute.hostnames:
@@ -185,7 +185,7 @@ tests:
   - it: follows the clusterTokenTTL value
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -197,7 +197,7 @@ tests:
   - it: follows the global.broker.credentials TTL and max TTL values
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -213,15 +213,15 @@ tests:
   - it: fails the render without a rancher URL for OpenBao
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
     asserts:
       - failedTemplate:
-          errorMessage: projectSync.serviceAccounts.enabled needs global.broker.rancherUrl or httpRoute.hostnames, because OpenBao reaches the clusters through the Rancher proxy
+          errorMessage: projectSync.serviceAccounts.enabled needs global.broker.rancherUrl or the top-level httpRoute.hostnames, because OpenBao reaches the clusters through the Rancher proxy
   - it: adds the openbao-token projected volume and its mount when project-sync keeps ServiceAccounts
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com
@@ -244,7 +244,7 @@ tests:
   - it: mounts the trust ConfigMap and rolls the pod on a change of the platform rules
     set:
       projectSync.serviceAccounts.enabled: true
-      openbao.server.gateway.httpRoute.hosts:
+      global.broker.httpRoute.hostnames:
         - rancher-tokens.example.com
       httpRoute.hostnames:
         - rancher.example.com

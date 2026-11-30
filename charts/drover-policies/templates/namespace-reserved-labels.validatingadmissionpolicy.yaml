@@ -1,0 +1,53 @@
+{{- $policy := index .Values.policies "namespace-reserved-labels" }}
+{{- if and $policy.enabled $policy.keys }}
+{{- $keys := toJson $policy.keys }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: drover.namespace-reserved-labels
+  labels:
+    {{- include "drover-policies.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - namespaces
+  matchConditions:
+    - name: reserved-label-touched
+      expression: >-
+        {{ $keys }}.exists(k,
+          (has(object.metadata.labels) && object.metadata.labels != null && k in object.metadata.labels ? object.metadata.labels[k] : "") !=
+          (oldObject != null && has(oldObject.metadata.labels) && oldObject.metadata.labels != null && k in oldObject.metadata.labels ? oldObject.metadata.labels[k] : ""))
+  variables:
+    - name: touchedKeys
+      expression: >-
+        {{ $keys }}.filter(k,
+          (has(object.metadata.labels) && object.metadata.labels != null && k in object.metadata.labels ? object.metadata.labels[k] : "") !=
+          (oldObject != null && has(oldObject.metadata.labels) && oldObject.metadata.labels != null && k in oldObject.metadata.labels ? oldObject.metadata.labels[k] : ""))
+  validations:
+    - expression: authorizer.group("").resource("namespaces").check("patch").allowed()
+      messageExpression: >-
+        "This request sets, changes, or removes labels that are reserved for the platform: " +
+        variables.touchedKeys.join(", ") +
+        ". Only a requester who can patch every namespace can write these labels."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: drover.namespace-reserved-labels
+  labels:
+    {{- include "drover-policies.labels" . | nindent 4 }}
+spec:
+  policyName: drover.namespace-reserved-labels
+  validationActions:
+    - Deny
+{{- end }}

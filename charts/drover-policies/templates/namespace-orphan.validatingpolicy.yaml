@@ -7,15 +7,17 @@ metadata:
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:
-    policies.kyverno.io/title: Prevent Namespace Project Removal
+    policies.kyverno.io/title: Protect Namespace Project Annotation
     policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/severity: high
     policies.kyverno.io/subject: Namespace
     policies.kyverno.io/description: >-
       Denies an update of a Namespace that removes or empties the annotation
-      field.cattle.io/projectId, when the requester may not manage the
-      namespaces of every Rancher project. Skips the ServiceAccounts of the
-      Rancher namespace.
+      field.cattle.io/projectId. Denies a create or an update that sets the
+      annotation to a value that is not <cluster id>:<project id> with the id
+      of this cluster, and each non-empty value while the cluster id is not
+      known. Applies when the requester may not manage the namespaces of every
+      Rancher project. Skips the ServiceAccounts of the Rancher namespace.
 spec:
   failurePolicy: Fail
   evaluation:
@@ -30,6 +32,7 @@ spec:
         apiVersions:
           - v1
         operations:
+          - CREATE
           - UPDATE
         resources:
           - namespaces
@@ -37,15 +40,25 @@ spec:
     - name: not-rancher-serviceaccount
       expression: >-
         !request.userInfo.username.startsWith("system:serviceaccount:{{ .Values.rancher.namespace }}:")
-    - name: project-annotation-removed
+    - name: project-annotation-changed
       expression: >-
-        has(oldObject.metadata.annotations) &&
-        ("field.cattle.io/projectId" in oldObject.metadata.annotations) &&
-        oldObject.metadata.annotations["field.cattle.io/projectId"] != "" &&
-        (!has(object.metadata.annotations) ||
-        !("field.cattle.io/projectId" in object.metadata.annotations) ||
-        object.metadata.annotations["field.cattle.io/projectId"] == "")
+        request.operation == "CREATE" ?
+        {{ include "drover-policies.projectAnnotation" "object" }} != "" :
+        {{ include "drover-policies.projectAnnotation" "object" }} !=
+        {{ include "drover-policies.projectAnnotation" "oldObject" }}
   variables:
+    - name: nsAll
+      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+    {{- include "drover-policies.projectVariables" (dict "ns" "object") | nindent 4 }}
+    - name: removed
+      expression: >-
+        request.operation == "UPDATE" ?
+        {{ include "drover-policies.projectAnnotation" "oldObject" }} != "" &&
+        variables.projectAnnotation == "" : false
+    - name: invalidProject
+      expression: >-
+        variables.projectAnnotation != "" &&
+        (variables.clusterId == "" || variables.projectId == "" || variables.projectId.contains(":"))
     - name: unrestricted
       expression: |-
         resource.Post("authorization.k8s.io/v1", "subjectaccessreviews", "", {
@@ -63,8 +76,14 @@ spec:
           })
         }).status.allowed == true
   validations:
-    - expression: variables.unrestricted
+    - expression: '!variables.removed || variables.unrestricted'
       message: >-
         This namespace must stay in a project. Move it to another project, or
         delete it.
+    - expression: '!variables.invalidProject || variables.unrestricted'
+      message: >-
+        The annotation field.cattle.io/projectId must have the form
+        <cluster id>:<project id>, with the id of this cluster. The cluster id
+        and the project id are in the Rancher URL of the project. When the
+        annotation has this form, try again in a minute.
 {{- end }}

@@ -64,10 +64,15 @@ policies:
     annotations: {}
   namespace-platform-name:
     enabled: true
-    # Name prefixes that a Rancher user cannot use for a namespace, for example kube- and cattle-. The exact names come from policies.namespace-platform-metadata.namespaces.
+    # Name prefixes of platform namespaces, for example kube- and cattle-. We deny a new namespace with such a prefix to a Rancher user and to a ServiceAccount outside policies.namespace-platform-metadata.namespaces, unless the requester can patch every namespace. A tenant thus cannot create a namespace with a platform name.
     deniedPrefixes: []
   namespace-orphan:
     enabled: true
+  namespace-reserved-labels:
+    enabled: true
+    # The namespace label keys that only a requester who can patch every namespace can set, change, or remove. We deny such a change by every other requester, so that a tenant cannot set a label that a platform controller acts on. For example, Rancher moves a namespace with fleet.cattle.io/managed into the System project, where the namespace-quotas and prometheus-monitors policies do not apply.
+    keys:
+      - fleet.cattle.io/managed
   route-hostname:
     enabled: true
   listenerset-hostname:
@@ -79,6 +84,19 @@ policies:
   managed-metadata:
     enabled: true
   managed-rolebindings:
+    enabled: true
+  project-sync-writes:
+    enabled: true
+    # The extra roles that the drover project sync binds to every project ServiceAccount, in the form of projectSync.serviceAccounts.bindings of the drover chart. We let the project sync write a binding to each role in the list, in addition to the bindings of the project roles. We deny a binding to every other role. Otherwise, an attacker with a stolen token of the project sync can bind a role with more rights.
+    bindings: []
+    # - clusterRole: drover:public-read
+    # - role: drover:public-read
+    #   namespace: kube-public
+    # The label keys that the drover project sync copies to a namespace: projectSync.labelKeys and projectSync.nameLabel of the drover chart. We let the project sync change only these label keys on a namespace. We deny a change of each other label key. Otherwise, an attacker with a stolen token of the project sync can set a label that a controller acts on, for example on kube-system.
+    labelKeys: []
+    # The annotation keys that the drover project sync copies to a namespace: projectSync.annotationKeys and projectSync.nameAnnotation of the drover chart. We let the project sync change these keys and its two record annotations on a namespace. We deny a change of each other annotation key, for the same reason as for labelKeys.
+    annotationKeys: []
+  reserved-project-accounts:
     enabled: true
 
 # An entry without enabled follows the policies that read it.

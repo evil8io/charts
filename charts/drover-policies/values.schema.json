@@ -207,7 +207,97 @@
           ],
           "type": "object"
         },
+        "namespace-reserved-labels": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "type": "object"
+        },
+        "project-sync-writes": {
+          "additionalProperties": false,
+          "properties": {
+            "annotationKeys": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "bindings": {
+              "items": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "clusterRole": {
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z0-9]([A-Za-z0-9:._-]*[A-Za-z0-9])?$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "clusterRole"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "namespace": {
+                        "maxLength": 63,
+                        "minLength": 1,
+                        "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                        "type": "string"
+                      },
+                      "role": {
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z0-9]([A-Za-z0-9:._-]*[A-Za-z0-9])?$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "namespace"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "labelKeys": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "type": "object"
+        },
         "prometheus-monitors": {
+          "$ref": "#/definitions/policy"
+        },
+        "reserved-project-accounts": {
           "$ref": "#/definitions/policy"
         },
         "route-hostname": {
@@ -225,7 +315,10 @@
         "namespace-platform-name",
         "namespace-project",
         "namespace-quotas",
+        "namespace-reserved-labels",
+        "project-sync-writes",
         "prometheus-monitors",
+        "reserved-project-accounts",
         "route-hostname"
       ],
       "type": "object"

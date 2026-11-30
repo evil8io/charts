@@ -1,0 +1,68 @@
+{{- $server := .Values.openbao.server | default dict }}
+{{- $ui := .Values.openbao.ui | default dict }}
+{{- $external := list "LoadBalancer" "NodePort" }}
+{{- $exposed := list }}
+{{- if dig "gateway" "httpRoute" "enabled" false $server }}
+{{- $exposed = append $exposed "openbao.server.gateway.httpRoute.enabled" }}
+{{- end }}
+{{- if dig "gateway" "tlsRoute" "enabled" false $server }}
+{{- $exposed = append $exposed "openbao.server.gateway.tlsRoute.enabled" }}
+{{- end }}
+{{- if dig "ingress" "enabled" false $server }}
+{{- $exposed = append $exposed "openbao.server.ingress.enabled" }}
+{{- end }}
+{{- if and (dig "route" "enabled" false $server) (dig "openshift" false .Values.global) }}
+{{- $exposed = append $exposed "openbao.server.route.enabled" }}
+{{- end }}
+{{- if has (dig "service" "type" "" $server) $external }}
+{{- $exposed = append $exposed "openbao.server.service.type" }}
+{{- end }}
+{{- if dig "hostNetwork" false $server }}
+{{- $exposed = append $exposed "openbao.server.hostNetwork" }}
+{{- end }}
+{{- if and (eq (dig "enabled" false $ui | toString) "true") (has (dig "serviceType" "" $ui) $external) }}
+{{- $exposed = append $exposed "openbao.ui.serviceType" }}
+{{- end }}
+{{- with $exposed }}
+{{- fail (printf "%s is not supported, because with this value every path of OpenBao is reachable from outside the cluster. This includes the UI and the login of the admin role. Remove %s from the values. To route only the paths of the clients outside the cluster, set enabled, parentRefs, and hostnames in global.broker.httpRoute" (first .) (first .)) }}
+{{- end }}
+{{- $route := .Values.global.broker.httpRoute }}
+{{- if and .Values.projectSync.serviceAccounts.enabled $route.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "drover.openbao.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    helm.sh/chart: {{ include "drover.chart" . }}
+    app.kubernetes.io/name: {{ include "drover.openbao.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  parentRefs:
+    {{- toYaml $route.parentRefs | nindent 4 }}
+  hostnames:
+    {{- toYaml $route.hostnames | nindent 4 }}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /v1/sys/health
+        {{- range $name, $_ := .Values.global.broker.jwtIssuers }}
+        - path:
+            type: Exact
+            value: /v1/auth/jwt/{{ $name }}/login
+        {{- end }}
+        {{- if .Values.global.broker.aws.enabled }}
+        - path:
+            type: Exact
+            value: /v1/auth/aws/login
+        {{- end }}
+        # The mount kubernetes/<cluster id> of each cluster is under this prefix.
+        - path:
+            type: PathPrefix
+            value: /v1/kubernetes
+      backendRefs:
+        - name: {{ include "drover.openbao.fullname" . }}-active
+          port: 8200
+{{- end }}

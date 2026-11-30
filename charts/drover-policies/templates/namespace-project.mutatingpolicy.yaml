@@ -13,10 +13,11 @@ metadata:
     policies.kyverno.io/subject: Namespace
     policies.kyverno.io/description: >-
       Sets the annotation and the label field.cattle.io/projectId on a Namespace
-      that is created without the annotation, when the requester holds the
-      namespace-edit ClusterRole of exactly one Rancher project, passes the
-      manage-namespaces check for that project, and may not manage the
-      namespaces of every project.
+      that is created without the annotation or with an empty annotation.
+      Applies when the requester passes the manage-namespaces check for exactly
+      one Rancher project whose namespaces-edit ClusterRole the requester has.
+      A requester who may manage the namespaces of every project is exempt.
+      Kyverno does not change the Namespace while the cluster id is not known.
 spec:
   evaluation:
     background:
@@ -34,8 +35,7 @@ spec:
   matchConditions:
     - name: no-project-annotation
       expression: >-
-        !has(object.metadata.annotations) ||
-        !("field.cattle.io/projectId" in object.metadata.annotations)
+        {{ include "drover-policies.projectAnnotation" "object" }} == ""
   variables:
     - name: nsAll
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
