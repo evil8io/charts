@@ -56,25 +56,25 @@ services:
 
 {{- define "drover-policies.gceReaders" -}}
 namespaces:
-  - namespace-orphan
-  - namespace-project
+  - namespace-project-removal-deny
+  - namespace-project-required
   - namespace-quotas
-  - route-hostname
-  - listenerset-hostname
-  - prometheus-monitors
-  - reserved-project-accounts
+  - route-hostname-unique
+  - listenerset-hostname-unique
+  - prometheus-monitor-namespaceselector
+  - reserved-project-accounts-deny
 clusterrolebindings:
-  - namespace-project
+  - namespace-project-required
 httproutes:
-  - route-hostname
+  - route-hostname-unique
 grpcroutes:
-  - route-hostname
+  - route-hostname-unique
 tlsroutes:
-  - route-hostname
+  - route-hostname-unique
 listenersets:
-  - listenerset-hostname
+  - listenerset-hostname-unique
 services:
-  - route-hostname
+  - route-hostname-unique
 {{- end }}
 
 {{- /* Renders a non-empty string when the entry is on. An explicit enabled wins, else a reader that is on. */ -}}

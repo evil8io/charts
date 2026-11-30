@@ -2,7 +2,7 @@
 suite: cluster proxy config policy
 
 templates:
-  - templates/clusterproxyconfig.generatingpolicy.yaml
+  - templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
   - templates/kyverno-rbac.yaml
 
 release:
@@ -17,13 +17,13 @@ set:
 
 tests:
   - it: triggers on a created Rancher cluster other than local
-    template: templates/clusterproxyconfig.generatingpolicy.yaml
+    template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
     asserts:
       - isKind:
           of: GeneratingPolicy
       - equal:
           path: metadata.name
-          value: drover-cluster-proxy-configs
+          value: drover.cluster-generate-clusterproxyconfig
       - equal:
           path: spec.matchConstraints.resourceRules
           value:
@@ -41,7 +41,7 @@ tests:
             - name: not-local
               expression: object.metadata.name != "local"
   - it: generates the existing clusters and never synchronizes
-    template: templates/clusterproxyconfig.generatingpolicy.yaml
+    template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.evaluation.generateExisting.enabled
@@ -53,7 +53,7 @@ tests:
           path: spec.generate[0].expression
           value: generator.Apply(object.metadata.name, variables.configs)
   - it: writes an enabled config with the dashboard name into the cluster namespace
-    template: templates/clusterproxyconfig.generatingpolicy.yaml
+    template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[0].expression
@@ -73,7 +73,7 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-        template: templates/clusterproxyconfig.generatingpolicy.yaml
+        template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
       - notContains:
           path: rules
           content:
@@ -104,7 +104,7 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-        template: templates/clusterproxyconfig.generatingpolicy.yaml
+        template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
       - notContains:
           path: rules
           content:
@@ -136,7 +136,7 @@ tests:
     asserts:
       - isKind:
           of: GeneratingPolicy
-        template: templates/clusterproxyconfig.generatingpolicy.yaml
+        template: templates/cluster-generate-clusterproxyconfig.generatingpolicy.yaml
       - equal:
           path: rules[1].resources
           value:

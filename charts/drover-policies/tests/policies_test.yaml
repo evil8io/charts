@@ -2,24 +2,24 @@
 suite: policies
 
 templates:
-  - templates/namespace-project.mutatingpolicy.yaml
-  - templates/namespace-project.validatingpolicy.yaml
+  - templates/namespace-project-required.mutatingpolicy.yaml
+  - templates/namespace-project-required.validatingpolicy.yaml
   - templates/namespace-quotas.generatingpolicy.yaml
-  - templates/namespace-metadata.validatingpolicy.yaml
-  - templates/namespace-orphan.validatingpolicy.yaml
+  - templates/namespace-synced-metadata-protected.validatingpolicy.yaml
+  - templates/namespace-project-removal-deny.validatingpolicy.yaml
   - templates/namespace-platform-metadata.mutatingpolicy.yaml
-  - templates/namespace-platform-name.validatingpolicy.yaml
-  - templates/route-hostname.validatingpolicy.yaml
-  - templates/listenerset-hostname.validatingpolicy.yaml
-  - templates/prometheus-monitors.mutatingpolicy.yaml
-  - templates/prometheus-monitors-existing.mutatingpolicy.yaml
-  - templates/generated-integrity.validatingadmissionpolicy.yaml
-  - templates/generated-integrity.validatingadmissionpolicybinding.yaml
-  - templates/managed-metadata.validatingadmissionpolicy.yaml
-  - templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
-  - templates/managed-metadata.validatingadmissionpolicybinding.yaml
-  - templates/managed-rolebindings.validatingadmissionpolicy.yaml
-  - templates/managed-rolebindings.validatingadmissionpolicybinding.yaml
+  - templates/namespace-platform-name-deny.validatingpolicy.yaml
+  - templates/route-hostname-unique.validatingpolicy.yaml
+  - templates/listenerset-hostname-unique.validatingpolicy.yaml
+  - templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+  - templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+  - templates/generated-objects-protected.validatingadmissionpolicy.yaml
+  - templates/generated-objects-protected.validatingadmissionpolicybinding.yaml
+  - templates/managed-metadata-protected.validatingadmissionpolicy.yaml
+  - templates/namespace-reserved-labels-protected.validatingadmissionpolicy.yaml
+  - templates/managed-metadata-protected.validatingadmissionpolicybinding.yaml
+  - templates/managed-rolebindings-protected.validatingadmissionpolicy.yaml
+  - templates/managed-rolebindings-protected.validatingadmissionpolicybinding.yaml
 
 release:
   name: drover-policies
@@ -28,72 +28,72 @@ release:
 tests:
   - it: names every policy with the drover prefix
     asserts:
-      - template: templates/namespace-project.mutatingpolicy.yaml
+      - template: templates/namespace-project-required.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-project
-      - template: templates/namespace-project.validatingpolicy.yaml
+          value: drover.namespace-project-required
+      - template: templates/namespace-project-required.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-project
+          value: drover.namespace-project-required
       - template: templates/namespace-quotas.generatingpolicy.yaml
         equal:
           path: metadata.name
           value: drover.namespace-quotas.1
-      - template: templates/namespace-metadata.validatingpolicy.yaml
+      - template: templates/namespace-synced-metadata-protected.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-metadata
-      - template: templates/namespace-orphan.validatingpolicy.yaml
+          value: drover.namespace-synced-metadata-protected
+      - template: templates/namespace-project-removal-deny.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-orphan
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+          value: drover.namespace-project-removal-deny
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-platform-name
-      - template: templates/route-hostname.validatingpolicy.yaml
+          value: drover.namespace-platform-name-deny
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.route-hostname
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+          value: drover.route-hostname-unique
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.listenerset-hostname
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+          value: drover.listenerset-hostname-unique
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.prometheus-monitors
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+          value: drover.prometheus-monitor-namespaceselector
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.prometheus-monitors-existing
-      - template: templates/generated-integrity.validatingadmissionpolicy.yaml
+          value: drover.prometheus-monitor-namespaceselector-existing
+      - template: templates/generated-objects-protected.validatingadmissionpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.generated-integrity
-      - template: templates/generated-integrity.validatingadmissionpolicybinding.yaml
+          value: drover.generated-objects-protected
+      - template: templates/generated-objects-protected.validatingadmissionpolicybinding.yaml
         equal:
           path: spec.policyName
-          value: drover.generated-integrity
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+          value: drover.generated-objects-protected
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.managed-metadata
-      - template: templates/managed-metadata.validatingadmissionpolicybinding.yaml
+          value: drover.managed-metadata-protected
+      - template: templates/managed-metadata-protected.validatingadmissionpolicybinding.yaml
         equal:
           path: spec.policyName
-          value: drover.managed-metadata
-      - template: templates/managed-rolebindings.validatingadmissionpolicy.yaml
+          value: drover.managed-metadata-protected
+      - template: templates/managed-rolebindings-protected.validatingadmissionpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.managed-rolebindings
-      - template: templates/managed-rolebindings.validatingadmissionpolicybinding.yaml
+          value: drover.managed-rolebindings-protected
+      - template: templates/managed-rolebindings-protected.validatingadmissionpolicybinding.yaml
         equal:
           path: spec.policyName
-          value: drover.managed-rolebindings
+          value: drover.managed-rolebindings-protected
   - it: reads the prefixed context entries
-    template: templates/namespace-project.mutatingpolicy.yaml
+    template: templates/namespace-project-required.mutatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[0].expression
@@ -127,35 +127,35 @@ tests:
   - it: exempts the ServiceAccounts of the Kyverno namespace
     set:
       kyverno.namespace: kyverno-system
-    template: templates/generated-integrity.validatingadmissionpolicy.yaml
+    template: templates/generated-objects-protected.validatingadmissionpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[0].expression
           pattern: system:serviceaccounts:kyverno-system
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "authorized")].expression
           pattern: system:serviceaccounts:kyverno-system
   - it: reads the external-dns hostname annotation with the configured prefix
     set:
       externalDns.annotationPrefix: dns.example.com/
-    template: templates/route-hostname.validatingpolicy.yaml
+    template: templates/route-hostname-unique.validatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "conflictingServices")].expression
           pattern: "'dns.example.com/hostname' in s.metadata.annotations"
   - it: reads the display name from the configured name annotation
     set:
-      policies.namespace-project.nameAnnotation: example.com/name
-    template: templates/namespace-project.validatingpolicy.yaml
+      policies.namespace-project-required.nameAnnotation: example.com/name
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "choices")].expression
           pattern: '"example.com/name" in ns.metadata.annotations'
   - it: renders a name annotation with a quote as a valid CEL string
     set:
-      policies.namespace-project.nameAnnotation: example.com/na"me
-    template: templates/namespace-project.validatingpolicy.yaml
+      policies.namespace-project-required.nameAnnotation: example.com/na"me
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "choices")].expression
@@ -165,8 +165,8 @@ tests:
           pattern: 'ns\.metadata\.annotations\["example\.com/na\\"me"\]'
   - it: shows no display name when the name annotation is empty
     set:
-      policies.namespace-project.nameAnnotation: ""
-    template: templates/namespace-project.validatingpolicy.yaml
+      policies.namespace-project-required.nameAnnotation: ""
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[?(@.name == "choices")].expression
@@ -175,7 +175,7 @@ tests:
               variables.clusterId + ":" + p
             )
   - it: finds the display name of a project through the project annotation
-    template: templates/namespace-project.validatingpolicy.yaml
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "choices")].expression
@@ -197,19 +197,19 @@ tests:
           pattern: ': \{\}\["the namespace update is not stored yet"\]$'
   - it: reads the project of a namespace from the annotation and checks the cluster prefix
     asserts:
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
           pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
           pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
           pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
           pattern: '^\(has\(request\.object\.metadata\.annotations\) && "field\.cattle\.io/projectId" in request\.object\.metadata\.annotations \? request\.object\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
@@ -217,19 +217,19 @@ tests:
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
           pattern: '^\(has\(variables\.trigger\.metadata\.annotations\) && "field\.cattle\.io/projectId" in variables\.trigger\.metadata\.annotations \? variables\.trigger\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
@@ -237,19 +237,19 @@ tests:
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
@@ -257,29 +257,29 @@ tests:
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectNamespaces")].expression
           pattern: 'ns\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\) == variables\.clusterId \+ ":" \+ variables\.projectId'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         notMatchRegex:
           path: spec.variables[?(@.name == "projectNamespaces")].expression
           pattern: labels
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectNamespaces")].expression
           pattern: 'ns\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\) == variables\.clusterId \+ ":" \+ variables\.projectId'
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         notMatchRegex:
           path: spec.variables[?(@.name == "projectNamespaces")].expression
           pattern: labels
   - it: reads the System and the Default project from the annotations of kube-system and default
     asserts:
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "excludedProjectIds")].expression
           pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "excludedProjectIds")].expression
           pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
@@ -289,39 +289,39 @@ tests:
           pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
   - it: denies a route or a listener set in a namespace without a trusted project
     asserts:
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.validations[0].expression
           value: '!variables.governed || variables.projectId != ""'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "governed")].expression
           value: variables.hasProject && variables.isNorthSouth
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.validations[0].expression
           value: '!variables.hasProject || variables.projectId != ""'
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "hasProject")].expression
           value: variables.clusterId != "" && variables.projectAnnotation != ""
   - it: denies a Gateway-parented route or a listener set in a project namespace while the cluster id is not known
     asserts:
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectUnknown")].expression
           value: variables.projectAnnotation != "" && variables.clusterId == ""
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         contains:
           path: spec.validations
           content:
             expression: '!(variables.projectUnknown && variables.isNorthSouth)'
             message: The project of this namespace is not known yet. Try again in a minute.
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectUnknown")].expression
           value: variables.projectAnnotation != "" && variables.clusterId == ""
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         contains:
           path: spec.validations
           content:
@@ -329,7 +329,7 @@ tests:
             message: The project of this namespace is not known yet. Try again in a minute.
   - it: denies a governed route or a listener set while an entry of the routes, the Services, or the listener sets is not loaded
     asserts:
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "entriesLoaded")].expression
           value: >-
@@ -337,17 +337,17 @@ tests:
             (globalContext.Get("drover-grpcroutes", "") == null ? false : true) &&
             (globalContext.Get("drover-tlsroutes", "") == null ? false : true) &&
             (globalContext.Get("drover-services", "") == null ? false : true)
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         contains:
           path: spec.validations
           content:
             expression: '!variables.governed || variables.entriesLoaded'
             message: The hostnames that are in use in this cluster are not known yet. Try again in a minute.
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "entriesLoaded")].expression
           value: '(globalContext.Get("drover-listenersets", "") == null ? false : true)'
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         contains:
           path: spec.validations
           content:
@@ -358,17 +358,17 @@ tests:
       globalContextEntries.tlsroutes.enabled: false
       globalContextEntries.listenersets.enabled: false
     asserts:
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "entriesLoaded")].expression
           value: >-
             (globalContext.Get("drover-httproutes", "") == null ? false : true) &&
             (globalContext.Get("drover-grpcroutes", "") == null ? false : true) &&
             (globalContext.Get("drover-services", "") == null ? false : true)
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         notExists:
           path: spec.variables[?(@.name == "entriesLoaded")]
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         lengthEqual:
           path: spec.validations
           count: 4
@@ -397,8 +397,8 @@ tests:
       - matchRegex:
           path: spec.variables[?(@.name == "resources")].expression
           pattern: '^\(!variables\.governed \|\| variables\.terminating\) \? \[\] : \['
-  - it: skips a terminating monitor in the existing-monitors policy
-    template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+  - it: skips a terminating monitor in prometheus-monitor-namespaceselector-existing
+    template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
     asserts:
       - contains:
           path: spec.targetMatchConditions
@@ -407,11 +407,11 @@ tests:
             expression: '!has(object.metadata.deletionTimestamp)'
   - it: restricts the monitors and generates the quota in a namespace without a trusted project
     asserts:
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "restricted")].expression
           pattern: ': variables\.excludedProjectsKnown && variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "restricted")].expression
           value: variables.excludedProjectsKnown && variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
@@ -420,7 +420,7 @@ tests:
           path: spec.variables[?(@.name == "governed")].expression
           pattern: ': variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
   - it: fails a monitor write in a project namespace while the System or the Default project is not known
-    template: templates/prometheus-monitors.mutatingpolicy.yaml
+    template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
     asserts:
       - equal:
           path: spec.failurePolicy
@@ -434,12 +434,12 @@ tests:
         equal:
           path: spec.matchConditions[0].expression
           value: 'request.operation == "UPDATE" || (has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") != ""'
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") != (has(oldObject.metadata.annotations) && "field.cattle.io/projectId" in oldObject.metadata.annotations ? oldObject.metadata.annotations["field.cattle.io/projectId"] : "")'
   - it: protects the keys in the two record annotations of the sync, on update only
-    template: templates/namespace-metadata.validatingpolicy.yaml
+    template: templates/namespace-synced-metadata-protected.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.matchConstraints.resourceRules[0].operations
@@ -463,81 +463,81 @@ tests:
             ("managed.drover.evil8.io/synced-annotations" in variables.oldAnnotations ? variables.oldAnnotations["managed.drover.evil8.io/synced-annotations"] : "").split(",")
   - it: denies a write to a key under managedPrefix unless the requester is a Kyverno ServiceAccount or has permission to patch every namespace
     asserts:
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         isKind:
           of: ValidatingAdmissionPolicy
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: spec.failurePolicy
           value: Fail
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: spec.matchConstraints.resourceRules[0].operations
           value:
             - CREATE
             - UPDATE
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: spec.matchConstraints.resourceRules[0].resources
           value:
             - "*"
             - namespaces/status
             - namespaces/finalize
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         notExists:
           path: spec.matchConstraints.objectSelector
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: spec.matchConditions[0].name
           value: managed-key-touched
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: 'k\.startsWith\("managed\.drover\.evil8\.io/"\)'
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: 'oldObject != null'
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "authorized")].expression
           pattern: 'system:serviceaccounts:kyverno"'
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "authorized")].expression
           pattern: 'authorizer\.group\(""\)\.resource\("namespaces"\)\.check\("patch"\)\.allowed\(\)'
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         equal:
           path: spec.validations[0].expression
           value: variables.authorized
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.validations[0].messageExpression
           pattern: 'under managed\.drover\.evil8\.io/'
-      - template: templates/managed-metadata.validatingadmissionpolicybinding.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicybinding.yaml
         isKind:
           of: ValidatingAdmissionPolicyBinding
-      - template: templates/managed-metadata.validatingadmissionpolicybinding.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicybinding.yaml
         equal:
           path: spec.validationActions
           value:
             - Deny
-  - it: reads managedPrefix in the managed-metadata policy and in the namespace-metadata policy
+  - it: reads managedPrefix in the managed-metadata-protected policy and in the namespace-synced-metadata-protected policy
     set:
       managedPrefix: keys.example.com/
     asserts:
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: 'k\.startsWith\("keys\.example\.com/"\)'
-      - template: templates/namespace-metadata.validatingpolicy.yaml
+      - template: templates/namespace-synced-metadata-protected.validatingpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: '"keys\.example\.com/synced-labels"'
   - it: fails closed, matches create and update, and skips the rancher namespace service accounts
     set:
       rancher.namespace: cattle-test
-    template: templates/namespace-orphan.validatingpolicy.yaml
+    template: templates/namespace-project-removal-deny.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.failurePolicy
@@ -551,7 +551,7 @@ tests:
           path: spec.matchConditions[0].expression
           pattern: 'system:serviceaccount:cattle-test:'
   - it: denies a project annotation that is not <cluster id>:<project id> with the id of this cluster, and every project annotation while the cluster id is not known
-    template: templates/namespace-orphan.validatingpolicy.yaml
+    template: templates/namespace-project-removal-deny.validatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.matchConditions[1].expression
@@ -573,18 +573,18 @@ tests:
       - equal:
           path: spec.validations[1].expression
           value: '!variables.invalidProject || variables.unrestricted'
-  - it: matches a namespace with a missing or an empty project annotation in the two namespace-project policies
+  - it: matches a namespace with a missing or an empty project annotation in the two namespace-project-required policies
     asserts:
-      - template: templates/namespace-project.validatingpolicy.yaml
+      - template: templates/namespace-project-required.validatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
-      - template: templates/namespace-project.mutatingpolicy.yaml
+      - template: templates/namespace-project-required.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
   - it: denies a namespace without a project annotation while the cluster role bindings entry is not loaded, unless the requester may manage the namespaces of every project
-    template: templates/namespace-project.validatingpolicy.yaml
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[?(@.name == "entriesLoaded")].expression
@@ -597,7 +597,7 @@ tests:
   - it: does not deny a namespace for the cluster role bindings entry when Helm does not render the entry
     set:
       globalContextEntries.clusterrolebindings.enabled: false
-    template: templates/namespace-project.validatingpolicy.yaml
+    template: templates/namespace-project-required.validatingpolicy.yaml
     asserts:
       - notExists:
           path: spec.variables[?(@.name == "entriesLoaded")]
@@ -638,41 +638,41 @@ tests:
     set:
       policies.namespace-platform-metadata.namespaces:
         - kube-system
-      policies.namespace-platform-name.deniedPrefixes:
+      policies.namespace-platform-name-deny.deniedPrefixes:
         - kube-
         - cattle-
     asserts:
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: '"system:cattle:authenticated" in request.userInfo.groups'
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         matchRegex:
           path: spec.matchConditions[0].expression
           pattern: 'startsWith\("system:serviceaccount:"\)\s+&& !\(request\.userInfo\.username\.split\(":"\)\[2\] in \["kube-system"\]\)'
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         equal:
           path: spec.validations[0].expression
           value: '!(object.metadata.name in ["kube-system"]) || variables.allowed'
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         equal:
           path: spec.validations[1].expression
           value: '!["kube-","cattle-"].exists(p, object.metadata.name.startsWith(p)) || variables.allowed'
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[0].expression
           pattern: '"resource": "namespaces",\s+"verb": "patch"'
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         lengthEqual:
           path: spec.validations
           count: 2
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         equal:
           path: spec.matchConstraints.resourceRules[0].operations
           value:
             - CREATE
   - it: limits the reserved namespace labels to a requester that can patch every namespace
-    template: templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
+    template: templates/namespace-reserved-labels-protected.validatingadmissionpolicy.yaml
     asserts:
       - hasDocuments:
           count: 2
@@ -692,8 +692,8 @@ tests:
           value: authorizer.group("").resource("namespaces").check("patch").allowed()
   - it: renders no reserved label policy without keys
     set:
-      policies.namespace-reserved-labels.keys: []
-    template: templates/namespace-reserved-labels.validatingadmissionpolicy.yaml
+      policies.namespace-reserved-labels-protected.keys: []
+    template: templates/namespace-reserved-labels-protected.validatingadmissionpolicy.yaml
     asserts:
       - hasDocuments:
           count: 0
@@ -704,53 +704,53 @@ tests:
           count: 0
   - it: renders nothing for a disabled policy
     set:
-      policies.route-hostname.enabled: false
-      policies.listenerset-hostname.enabled: false
-      policies.prometheus-monitors.enabled: false
+      policies.route-hostname-unique.enabled: false
+      policies.listenerset-hostname-unique.enabled: false
+      policies.prometheus-monitor-namespaceselector.enabled: false
       policies.namespace-quotas.enabled: false
-      policies.namespace-metadata.enabled: false
-      policies.namespace-orphan.enabled: false
-      policies.generated-integrity.enabled: false
-      policies.namespace-platform-name.enabled: false
-      policies.managed-metadata.enabled: false
+      policies.namespace-synced-metadata-protected.enabled: false
+      policies.namespace-project-removal-deny.enabled: false
+      policies.generated-objects-protected.enabled: false
+      policies.namespace-platform-name-deny.enabled: false
+      policies.managed-metadata-protected.enabled: false
     asserts:
-      - template: templates/managed-metadata.validatingadmissionpolicy.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/managed-metadata.validatingadmissionpolicybinding.yaml
+      - template: templates/managed-metadata-protected.validatingadmissionpolicybinding.yaml
         hasDocuments:
           count: 0
-      - template: templates/namespace-platform-name.validatingpolicy.yaml
+      - template: templates/namespace-platform-name-deny.validatingpolicy.yaml
         hasDocuments:
           count: 0
       - template: templates/namespace-quotas.generatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/namespace-metadata.validatingpolicy.yaml
+      - template: templates/namespace-synced-metadata-protected.validatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/namespace-orphan.validatingpolicy.yaml
+      - template: templates/namespace-project-removal-deny.validatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/route-hostname.validatingpolicy.yaml
+      - template: templates/route-hostname-unique.validatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/listenerset-hostname.validatingpolicy.yaml
+      - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/generated-integrity.validatingadmissionpolicy.yaml
+      - template: templates/generated-objects-protected.validatingadmissionpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/generated-integrity.validatingadmissionpolicybinding.yaml
+      - template: templates/generated-objects-protected.validatingadmissionpolicybinding.yaml
         hasDocuments:
           count: 0
-      - template: templates/prometheus-monitors.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/namespace-project.mutatingpolicy.yaml
+      - template: templates/namespace-project-required.mutatingpolicy.yaml
         hasDocuments:
           count: 1
   - it: skips an update with an old resourceVersion in the mutate-existing triggers
@@ -758,7 +758,7 @@ tests:
       policies.namespace-platform-metadata.labels:
         platform.tier: system
     asserts:
-      - template: templates/prometheus-monitors-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[?(@.name == "resource-version-current")].expression
           value: 'oldObject == null || !has(oldObject.metadata) || !has(object.metadata.resourceVersion) || object.metadata.resourceVersion == "" || object.metadata.resourceVersion == oldObject.metadata.resourceVersion'

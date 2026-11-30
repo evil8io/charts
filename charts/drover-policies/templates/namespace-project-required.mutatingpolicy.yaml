@@ -1,37 +1,27 @@
-{{- if (index .Values.policies "namespace-project").enabled }}
-{{- $nameAnnotation := (index .Values.policies "namespace-project").nameAnnotation }}
-{{- $entriesLoaded := include "drover-policies.entriesLoaded" (dict "root" . "names" (list "clusterrolebindings")) }}
+{{- if (index .Values.policies "namespace-project-required").enabled }}
 ---
 apiVersion: policies.kyverno.io/v1
-kind: ValidatingPolicy
+kind: MutatingPolicy
 metadata:
-  name: drover.namespace-project
+  name: drover.namespace-project-required
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:
-    policies.kyverno.io/title: Namespace Project Required
+    policies.kyverno.io/title: Namespace Project Assignment
     policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: Namespace
     policies.kyverno.io/description: >-
-      Denies a Namespace that is created without the annotation
-      field.cattle.io/projectId or with an empty annotation. Applies when the
-      requester has the namespaces-edit ClusterRole of one or more Rancher
-      projects and passes the manage-namespaces check for at least one of them.
+      Sets the annotation and the label field.cattle.io/projectId on a Namespace
+      that is created without the annotation or with an empty annotation.
+      Applies when the requester passes the manage-namespaces check for exactly
+      one Rancher project whose namespaces-edit ClusterRole the requester has.
       A requester who may manage the namespaces of every project is exempt.
-      The message lists the annotation values to choose from, each with the
-      display name of the project when a namespace of the project has the
-      name annotation.
-      {{- if $entriesLoaded }}
-      While the GlobalContextEntry drover-clusterrolebindings is not loaded,
-      the policy denies such a Namespace for each requester who is not exempt.
-      {{- end }}
+      Kyverno does not change the Namespace while the cluster id is not known.
 spec:
   evaluation:
     background:
       enabled: false
-  validationActions:
-    - Deny
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -51,11 +41,6 @@ spec:
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
     - name: crbAll
       expression: 'globalContext.Get("drover-clusterrolebindings", "") == null ? [] : globalContext.Get("drover-clusterrolebindings", "")'
-    {{- if $entriesLoaded }}
-    - name: entriesLoaded
-      expression: >-
-        {{ $entriesLoaded }}
-    {{- end }}
     - name: clusterIds
       expression: |-
         variables.nsAll.filter(ns,
@@ -65,7 +50,7 @@ spec:
           ns.metadata.annotations["field.cattle.io/projectId"].contains(":")
         ).map(ns, ns.metadata.annotations["field.cattle.io/projectId"].split(":")[0])
     - name: clusterId
-      expression: 'variables.clusterIds.size() > 0 ? variables.clusterIds[0] : "<cluster-id>"'
+      expression: 'variables.clusterIds.size() > 0 ? variables.clusterIds[0] : ""'
     - name: candidates
       expression: |-
         variables.crbAll.filter(b,
@@ -116,28 +101,16 @@ spec:
             })
           }).status.allowed == true
         )
-    - name: choices
-      expression: |-
-        variables.verified.map(p,
-        {{- if $nameAnnotation }}
-          [variables.nsAll.filter(ns,
-            {{ include "drover-policies.projectAnnotation" "ns" }} == variables.clusterId + ":" + p &&
-            {{ toJson $nameAnnotation }} in ns.metadata.annotations
-          ).map(ns, ns.metadata.annotations[{{ toJson $nameAnnotation }}])]
-          .map(names, variables.clusterId + ":" + p + (names.size() > 0 ? " (" + names[0] + ")" : ""))[0]
-        {{- else }}
-          variables.clusterId + ":" + p
-        {{- end }}
-        )
-  validations:
-    - expression: variables.verified.size() == 0
-      messageExpression: >-
-        'This namespace is not in a Rancher project. Set the annotation field.cattle.io/projectId to one of: ' +
-        variables.choices.join(', ') +
-        '. The project id is in the Rancher URL of the project.'
-    {{- if $entriesLoaded }}
-    - expression: variables.entriesLoaded || variables.unrestricted
-      message: >-
-        The Rancher projects of the requester are not known yet. Try again in a minute.
-    {{- end }}
+    - name: projectId
+      expression: 'variables.verified.size() > 0 ? variables.verified[0] : ""'
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: |-
+          (variables.clusterId != "" && variables.verified.size() == 1) ? Object{
+            metadata: Object.metadata{
+              annotations: {"field.cattle.io/projectId": variables.clusterId + ":" + variables.projectId},
+              labels: {"field.cattle.io/projectId": variables.projectId}
+            }
+          } : Object{}
 {{- end }}

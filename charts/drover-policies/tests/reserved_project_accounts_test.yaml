@@ -2,7 +2,7 @@
 suite: reserved project accounts
 
 templates:
-  - templates/reserved-project-accounts.validatingpolicy.yaml
+  - templates/reserved-project-accounts-deny.validatingpolicy.yaml
   - templates/globalcontextentries.yaml
 
 release:
@@ -11,13 +11,13 @@ release:
 
 tests:
   - it: denies to every requester the tenant-project label with the id of the System or the Default project, or while these projects are not known
-    template: templates/reserved-project-accounts.validatingpolicy.yaml
+    template: templates/reserved-project-accounts-deny.validatingpolicy.yaml
     asserts:
       - isKind:
           of: ValidatingPolicy
       - equal:
           path: metadata.name
-          value: drover.reserved-project-accounts
+          value: drover.reserved-project-accounts-deny
       - equal:
           path: spec.failurePolicy
           value: Fail
@@ -48,12 +48,12 @@ tests:
   - it: keeps the namespaces entry of the global context for this policy alone
     template: templates/globalcontextentries.yaml
     set:
-      policies.namespace-orphan.enabled: false
-      policies.namespace-project.enabled: false
+      policies.namespace-project-removal-deny.enabled: false
+      policies.namespace-project-required.enabled: false
       policies.namespace-quotas.enabled: false
-      policies.route-hostname.enabled: false
-      policies.listenerset-hostname.enabled: false
-      policies.prometheus-monitors.enabled: false
+      policies.route-hostname-unique.enabled: false
+      policies.listenerset-hostname-unique.enabled: false
+      policies.prometheus-monitor-namespaceselector.enabled: false
     asserts:
       - hasDocuments:
           count: 1
@@ -61,9 +61,9 @@ tests:
           path: metadata.name
           value: drover-namespaces
   - it: renders nothing when the policy is off
-    template: templates/reserved-project-accounts.validatingpolicy.yaml
+    template: templates/reserved-project-accounts-deny.validatingpolicy.yaml
     set:
-      policies.reserved-project-accounts.enabled: false
+      policies.reserved-project-accounts-deny.enabled: false
     asserts:
       - hasDocuments:
           count: 0

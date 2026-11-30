@@ -1,11 +1,11 @@
-{{- $policy := index .Values.policies "namespace-reserved-labels" }}
+{{- $policy := index .Values.policies "namespace-reserved-labels-protected" }}
 {{- if and $policy.enabled $policy.keys }}
 {{- $keys := toJson $policy.keys }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: drover.namespace-reserved-labels
+  name: drover.namespace-reserved-labels-protected
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:
@@ -43,11 +43,11 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: drover.namespace-reserved-labels
+  name: drover.namespace-reserved-labels-protected
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:
-  policyName: drover.namespace-reserved-labels
+  policyName: drover.namespace-reserved-labels-protected
   validationActions:
     - Deny
 {{- end }}

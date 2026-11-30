@@ -101,22 +101,16 @@
     "policies": {
       "additionalProperties": false,
       "properties": {
-        "generated-integrity": {
+        "generated-objects-protected": {
           "$ref": "#/definitions/policy"
         },
-        "listenerset-hostname": {
+        "listenerset-hostname-unique": {
           "$ref": "#/definitions/policy"
         },
-        "managed-metadata": {
+        "managed-metadata-protected": {
           "$ref": "#/definitions/policy"
         },
-        "managed-rolebindings": {
-          "$ref": "#/definitions/policy"
-        },
-        "namespace-metadata": {
-          "$ref": "#/definitions/policy"
-        },
-        "namespace-orphan": {
+        "managed-rolebindings-protected": {
           "$ref": "#/definitions/policy"
         },
         "namespace-platform-metadata": {
@@ -149,7 +143,7 @@
           ],
           "type": "object"
         },
-        "namespace-platform-name": {
+        "namespace-platform-name-deny": {
           "additionalProperties": false,
           "properties": {
             "deniedPrefixes": {
@@ -167,7 +161,10 @@
           ],
           "type": "object"
         },
-        "namespace-project": {
+        "namespace-project-removal-deny": {
+          "$ref": "#/definitions/policy"
+        },
+        "namespace-project-required": {
           "additionalProperties": false,
           "properties": {
             "enabled": {
@@ -207,7 +204,7 @@
           ],
           "type": "object"
         },
-        "namespace-reserved-labels": {
+        "namespace-reserved-labels-protected": {
           "additionalProperties": false,
           "properties": {
             "enabled": {
@@ -225,7 +222,10 @@
           ],
           "type": "object"
         },
-        "project-sync-writes": {
+        "namespace-synced-metadata-protected": {
+          "$ref": "#/definitions/policy"
+        },
+        "project-sync-writes-managed-only": {
           "additionalProperties": false,
           "properties": {
             "annotationKeys": {
@@ -294,32 +294,32 @@
           ],
           "type": "object"
         },
-        "prometheus-monitors": {
+        "prometheus-monitor-namespaceselector": {
           "$ref": "#/definitions/policy"
         },
-        "reserved-project-accounts": {
+        "reserved-project-accounts-deny": {
           "$ref": "#/definitions/policy"
         },
-        "route-hostname": {
+        "route-hostname-unique": {
           "$ref": "#/definitions/policy"
         }
       },
       "required": [
-        "generated-integrity",
-        "listenerset-hostname",
-        "managed-metadata",
-        "managed-rolebindings",
-        "namespace-metadata",
-        "namespace-orphan",
+        "generated-objects-protected",
+        "listenerset-hostname-unique",
+        "managed-metadata-protected",
+        "managed-rolebindings-protected",
         "namespace-platform-metadata",
-        "namespace-platform-name",
-        "namespace-project",
+        "namespace-platform-name-deny",
+        "namespace-project-removal-deny",
+        "namespace-project-required",
         "namespace-quotas",
-        "namespace-reserved-labels",
-        "project-sync-writes",
-        "prometheus-monitors",
-        "reserved-project-accounts",
-        "route-hostname"
+        "namespace-reserved-labels-protected",
+        "namespace-synced-metadata-protected",
+        "project-sync-writes-managed-only",
+        "prometheus-monitor-namespaceselector",
+        "reserved-project-accounts-deny",
+        "route-hostname-unique"
       ],
       "type": "object"
     },

@@ -15,21 +15,21 @@ the tenants.
 
 | Policy | Kind | Rule |
 |---|---|---|
-| `drover.namespace-project` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
+| `drover.namespace-project-required` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
 | `drover.namespace-quotas.<revision>` | GeneratingPolicy | Kyverno generates a ResourceQuota and a LimitRange in every namespace of a tenant. |
-| `drover.namespace-metadata` | ValidatingPolicy | A tenant cannot change the labels and the annotations that the drover project sync copies from a project to its namespaces. |
+| `drover.namespace-synced-metadata-protected` | ValidatingPolicy | A tenant cannot change the labels and the annotations that the drover project sync copies from a project to its namespaces. |
 | `drover.namespace-platform-metadata` | MutatingPolicy | Kyverno sets the platform labels and annotations on every platform namespace. |
-| `drover.namespace-platform-name` | ValidatingPolicy | A Rancher user or a ServiceAccount outside the platform namespaces cannot create a namespace with a name in `policies.namespace-platform-metadata.namespaces` or with a prefix in `policies.namespace-platform-name.deniedPrefixes`. |
-| `drover.namespace-orphan` | ValidatingPolicy | A tenant cannot remove a namespace from its project, or set a project id on it that is not valid for this cluster. |
-| `drover.namespace-reserved-labels` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a namespace label in `policies.namespace-reserved-labels.keys`. |
-| `drover.route-hostname` | ValidatingPolicy | A route of a tenant needs a hostname when the route has a Gateway parent. A tenant cannot use a wildcard hostname or a hostname of another project on such a route. |
-| `drover.listenerset-hostname` | ValidatingPolicy | Every listener of a ListenerSet of a tenant must have a hostname. A tenant cannot use a hostname of a ListenerSet of another project. |
-| `drover.prometheus-monitors`, `drover.prometheus-monitors-existing` | MutatingPolicy | Kyverno sets the namespace selector of a PodMonitor or a ServiceMonitor of a tenant to its own namespace. |
-| `drover.generated-integrity` | ValidatingAdmissionPolicy | A tenant cannot change or delete an object that Kyverno generated. |
-| `drover.managed-metadata` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a label or an annotation under `managedPrefix`. |
-| `drover.managed-rolebindings` | ValidatingAdmissionPolicy | A tenant cannot change or delete a RoleBinding that the drover project sync created. |
-| `drover.project-sync-writes` | ValidatingAdmissionPolicy | The drover project sync can write only the objects and the namespace keys that it manages. |
-| `drover.reserved-project-accounts` | ValidatingPolicy | Nobody can create or change the drover ServiceAccounts, namespaces, Roles, or bindings of the System project or the Default project. |
+| `drover.namespace-platform-name-deny` | ValidatingPolicy | A Rancher user or a ServiceAccount outside the platform namespaces cannot create a namespace with a name in `policies.namespace-platform-metadata.namespaces` or with a prefix in `policies.namespace-platform-name-deny.deniedPrefixes`. |
+| `drover.namespace-project-removal-deny` | ValidatingPolicy | A tenant cannot remove a namespace from its project, or set a project id on it that is not valid for this cluster. |
+| `drover.namespace-reserved-labels-protected` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a namespace label in `policies.namespace-reserved-labels-protected.keys`. |
+| `drover.route-hostname-unique` | ValidatingPolicy | A route of a tenant needs a hostname when the route has a Gateway parent. A tenant cannot use a wildcard hostname or a hostname of another project on such a route. |
+| `drover.listenerset-hostname-unique` | ValidatingPolicy | Every listener of a ListenerSet of a tenant must have a hostname. A tenant cannot use a hostname of a ListenerSet of another project. |
+| `drover.prometheus-monitor-namespaceselector`, `drover.prometheus-monitor-namespaceselector-existing` | MutatingPolicy | Kyverno sets the namespace selector of a PodMonitor or a ServiceMonitor of a tenant to its own namespace. |
+| `drover.generated-objects-protected` | ValidatingAdmissionPolicy | A tenant cannot change or delete an object that Kyverno generated. |
+| `drover.managed-metadata-protected` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a label or an annotation under `managedPrefix`. |
+| `drover.managed-rolebindings-protected` | ValidatingAdmissionPolicy | A tenant cannot change or delete a RoleBinding that the drover project sync created. |
+| `drover.project-sync-writes-managed-only` | ValidatingAdmissionPolicy | The drover project sync can write only the objects and the namespace keys that it manages. |
+| `drover.reserved-project-accounts-deny` | ValidatingPolicy | Nobody can create or change the drover ServiceAccounts, namespaces, Roles, or bindings of the System project or the Default project. |
 
 ## Tenant roles
 
@@ -103,18 +103,18 @@ rancher:
 | `kyverno.namespace` | `kyverno` | The namespace of the Kyverno controllers. |
 | `rancher.namespace` | `cattle-system` | The namespace of the Rancher Deployment. |
 | `rancher.manageNamespacesSubjects` | `[]` | See Cluster administrators. |
-| `externalDns.annotationPrefix` | `external-dns.kubernetes.io/` | The prefix of the external-dns annotations that Kyverno reads on a Service for `drover.route-hostname`. |
+| `externalDns.annotationPrefix` | `external-dns.kubernetes.io/` | The prefix of the external-dns annotations that Kyverno reads on a Service for `drover.route-hostname-unique`. |
 | `tenantRoles.view`, `tenantRoles.edit`, `tenantRoles.admin` | `{}` | See Tenant roles. |
 | `publicRead.cluster`, `publicRead.namespaces` | `{}` | See Public reads. |
 | `rancherUsers.enabled` | `false` | See Rancher users. |
 | `policies.<name>.enabled` | `true` | Set the value to `false` to turn off the policy `drover.<name>`. |
-| `policies.namespace-project.nameAnnotation` | `project.display_name` | The key of the namespace annotation with the display name of its project. Kyverno shows the name next to the project id in the deny message. Set the value to `""` to leave the name out. |
+| `policies.namespace-project-required.nameAnnotation` | `project.display_name` | The key of the namespace annotation with the display name of its project. Kyverno shows the name next to the project id in the deny message. Set the value to `""` to leave the name out. |
 | `policies.namespace-quotas.hard` | object counts | The `spec.hard` of the generated ResourceQuota. |
 | `policies.namespace-platform-metadata.namespaces` | `[]` | The names of the platform namespaces that have a project, for example the names that Rancher puts in its System project. A namespace without the project annotation is a platform namespace too. |
 | `policies.namespace-platform-metadata.labels`, `policies.namespace-platform-metadata.annotations` | `{}` | The labels and the annotations that Kyverno sets on every platform namespace. |
-| `policies.namespace-platform-name.deniedPrefixes` | `[]` | The name prefixes that are reserved for platform namespaces, for example `kube-` and `cattle-`. |
-| `policies.namespace-reserved-labels.keys` | `[fleet.cattle.io/managed]` | The namespace label keys that only a requester who can patch every namespace can set, change, or remove. List each label that a platform controller acts on. |
-| `policies.project-sync-writes.bindings` | `[]` | The extra roles of every project ServiceAccount. Set the same list as in `projectSync.serviceAccounts.bindings` of the drover chart. |
-| `policies.project-sync-writes.labelKeys` | `[]` | The label keys that the drover project sync can change on a namespace. List each key of `projectSync.labelKeys` and the key in `projectSync.nameLabel` of the drover chart. |
-| `policies.project-sync-writes.annotationKeys` | `[]` | The annotation keys that the drover project sync can change on a namespace. List each key of `projectSync.annotationKeys` and the key in `projectSync.nameAnnotation` of the drover chart. |
+| `policies.namespace-platform-name-deny.deniedPrefixes` | `[]` | The name prefixes that are reserved for platform namespaces, for example `kube-` and `cattle-`. |
+| `policies.namespace-reserved-labels-protected.keys` | `[fleet.cattle.io/managed]` | The namespace label keys that only a requester who can patch every namespace can set, change, or remove. List each label that a platform controller acts on. |
+| `policies.project-sync-writes-managed-only.bindings` | `[]` | The extra roles of every project ServiceAccount. Set the same list as in `projectSync.serviceAccounts.bindings` of the drover chart. |
+| `policies.project-sync-writes-managed-only.labelKeys` | `[]` | The label keys that the drover project sync can change on a namespace. List each key of `projectSync.labelKeys` and the key in `projectSync.nameLabel` of the drover chart. |
+| `policies.project-sync-writes-managed-only.annotationKeys` | `[]` | The annotation keys that the drover project sync can change on a namespace. List each key of `projectSync.annotationKeys` and the key in `projectSync.nameAnnotation` of the drover chart. |
 | `globalContextEntries.<name>.enabled` | not set | By default, a Kyverno GlobalContextEntry is installed only when an enabled policy needs it. Set the value to `true` or `false` to override this default. |

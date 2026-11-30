@@ -1,10 +1,10 @@
-{{- if (index .Values.policies "listenerset-hostname").enabled }}
+{{- if (index .Values.policies "listenerset-hostname-unique").enabled }}
 {{- $entriesLoaded := include "drover-policies.entriesLoaded" (dict "root" . "names" (list "listenersets")) }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: drover.listenerset-hostname
+  name: drover.listenerset-hostname-unique
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

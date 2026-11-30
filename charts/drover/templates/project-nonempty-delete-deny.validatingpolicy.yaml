@@ -3,7 +3,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: {{ include "drover.fullname" . }}-project-delete
+  name: {{ include "drover.fullname" . }}.project-nonempty-delete-deny
   labels:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:

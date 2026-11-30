@@ -1,9 +1,9 @@
-{{- if (index .Values.policies "prometheus-monitors").enabled }}
+{{- if (index .Values.policies "prometheus-monitor-namespaceselector").enabled }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
-  name: drover.prometheus-monitors
+  name: drover.prometheus-monitor-namespaceselector
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

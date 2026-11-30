@@ -1,10 +1,10 @@
-{{- if (index .Values.policies "reserved-project-accounts").enabled }}
+{{- if (index .Values.policies "reserved-project-accounts-deny").enabled }}
 {{- $tenantProject := printf "%stenant-project" .Values.managedPrefix | toJson }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: drover.reserved-project-accounts
+  name: drover.reserved-project-accounts-deny
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

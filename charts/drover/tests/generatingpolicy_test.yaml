@@ -2,8 +2,8 @@
 suite: generating policy
 
 templates:
-  - templates/generatingpolicy.yaml
-  - templates/routes.deletingpolicy.yaml
+  - templates/cluster-generate-httproute.generatingpolicy.yaml
+  - templates/httproute-stale-delete.deletingpolicy.yaml
   - templates/kyverno-rbac.yaml
 
 release:
@@ -17,7 +17,7 @@ tests:
   - it: triggers on a created Rancher cluster
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - isKind:
           of: GeneratingPolicy
@@ -25,7 +25,7 @@ tests:
           of: policies.kyverno.io/v1
       - equal:
           path: metadata.name
-          value: drover-routes
+          value: drover.cluster-generate-httproute
       - equal:
           path: spec.matchConstraints.resourceRules
           value:
@@ -40,7 +40,7 @@ tests:
   - it: generates the existing clusters and never synchronizes
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.evaluation.generateExisting.enabled
@@ -57,7 +57,7 @@ tests:
   - it: names the route after the cluster and the route revision and keeps it in the release namespace
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[0]
@@ -73,7 +73,7 @@ tests:
   - it: labels the route with the selector labels and the route revision
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[2].expression
@@ -81,7 +81,7 @@ tests:
   - it: sets the route revision to the first 8 hex characters of the sha256 of the route literal
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[1]
@@ -93,7 +93,7 @@ tests:
       - ../ci/all-components-values.yaml
     set:
       apiFilter.fanout.enabled: false
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[1].expression
@@ -104,7 +104,7 @@ tests:
     set:
       httpRoute.hostnames:
         - rancher.other.example.com
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - equal:
           path: spec.variables[1].expression
@@ -112,7 +112,7 @@ tests:
   - it: deletes every route of the release namespace without the current route revision each minute
     values:
       - ../ci/all-components-values.yaml
-    template: templates/routes.deletingpolicy.yaml
+    template: templates/httproute-stale-delete.deletingpolicy.yaml
     asserts:
       - isKind:
           of: NamespacedDeletingPolicy
@@ -120,7 +120,7 @@ tests:
           of: policies.kyverno.io/v1
       - equal:
           path: metadata.name
-          value: drover-routes
+          value: drover.httproute-stale-delete
       - equal:
           path: metadata.namespace
           value: cattle-system
@@ -144,7 +144,7 @@ tests:
       - ../ci/all-components-values.yaml
     set:
       apiFilter.fanout.enabled: false
-    template: templates/routes.deletingpolicy.yaml
+    template: templates/httproute-stale-delete.deletingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.conditions[0].expression
@@ -152,7 +152,7 @@ tests:
   - it: writes the filtered paths and the filter backend into the route
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[2].expression
@@ -172,7 +172,7 @@ tests:
   - it: adds the wide read prefixes and the Rancher rule when the fanout is on
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[2].expression
@@ -189,7 +189,7 @@ tests:
   - it: keeps the two exact paths and one rule when the fanout is off
     values:
       - ../ci/default-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - notMatchRegex:
           path: spec.variables[2].expression
@@ -203,14 +203,14 @@ tests:
         - name: rancher
           namespace: gateway
       apiFilter.fanout.enabled: true
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - failedTemplate:
           errorMessage: apiFilter.fanout.enabled needs httpRoute.rancherBackendRef.name, because the wide route must send the namespaced reads to Rancher
   - it: takes the parents and the hostnames from the values
     values:
       - ../ci/all-components-values.yaml
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[2].expression
@@ -223,7 +223,7 @@ tests:
       httpRoute.parentRefs:
         - name: rancher
           namespace: gateway
-    template: templates/generatingpolicy.yaml
+    template: templates/cluster-generate-httproute.generatingpolicy.yaml
     asserts:
       - notMatchRegex:
           path: spec.variables[2].expression

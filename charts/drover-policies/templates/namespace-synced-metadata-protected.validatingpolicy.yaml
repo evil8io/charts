@@ -1,4 +1,4 @@
-{{- $policy := index .Values.policies "namespace-metadata" }}
+{{- $policy := index .Values.policies "namespace-synced-metadata-protected" }}
 {{- if $policy.enabled }}
 {{- $labelsRecord := printf "%ssynced-labels" .Values.managedPrefix | toJson }}
 {{- $annotationsRecord := printf "%ssynced-annotations" .Values.managedPrefix | toJson }}
@@ -6,7 +6,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: drover.namespace-metadata
+  name: drover.namespace-synced-metadata-protected
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

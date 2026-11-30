@@ -40,7 +40,7 @@ tests:
             resource: namespaces
   - it: drops the entries that only a disabled policy reads
     set:
-      policies.route-hostname.enabled: false
+      policies.route-hostname-unique.enabled: false
     asserts:
       - hasDocuments:
           count: 3
@@ -56,14 +56,14 @@ tests:
         equal:
           path: metadata.name
           value: drover-namespaces
-  - it: keeps the namespaces entry when the namespace-orphan policy is its only enabled reader
+  - it: keeps the namespaces entry when the namespace-project-removal-deny policy is its only enabled reader
     set:
-      policies.namespace-project.enabled: false
+      policies.namespace-project-required.enabled: false
       policies.namespace-quotas.enabled: false
-      policies.route-hostname.enabled: false
-      policies.listenerset-hostname.enabled: false
-      policies.prometheus-monitors.enabled: false
-      policies.reserved-project-accounts.enabled: false
+      policies.route-hostname-unique.enabled: false
+      policies.listenerset-hostname-unique.enabled: false
+      policies.prometheus-monitor-namespaceselector.enabled: false
+      policies.reserved-project-accounts-deny.enabled: false
     asserts:
       - hasDocuments:
           count: 1
@@ -72,7 +72,7 @@ tests:
           value: drover-namespaces
   - it: keeps an entry with an explicit enabled
     set:
-      policies.route-hostname.enabled: false
+      policies.route-hostname-unique.enabled: false
       globalContextEntries.httproutes.enabled: true
     asserts:
       - hasDocuments:

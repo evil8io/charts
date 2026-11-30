@@ -1,11 +1,11 @@
-{{- $policy := index .Values.policies "namespace-platform-name" }}
+{{- $policy := index .Values.policies "namespace-platform-name-deny" }}
 {{- $platform := index .Values.policies "namespace-platform-metadata" }}
 {{- if $policy.enabled }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: drover.namespace-platform-name
+  name: drover.namespace-platform-name-deny
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

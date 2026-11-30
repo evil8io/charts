@@ -1,13 +1,13 @@
-{{- if (index .Values.policies "managed-metadata").enabled }}
+{{- if (index .Values.policies "project-sync-writes-managed-only").enabled }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: drover.managed-metadata
+  name: drover.project-sync-writes-managed-only
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:
-  policyName: drover.managed-metadata
+  policyName: drover.project-sync-writes-managed-only
   validationActions:
     - Deny
 {{- end }}

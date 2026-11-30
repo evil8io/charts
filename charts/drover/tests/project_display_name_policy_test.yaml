@@ -2,7 +2,7 @@
 suite: project display name policy
 
 templates:
-  - templates/project-display-name.validatingpolicy.yaml
+  - templates/project-display-name-unique.validatingpolicy.yaml
   - templates/project-display-name.globalcontextentry.yaml
   - templates/kyverno-rbac.yaml
 
@@ -18,14 +18,14 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-        template: templates/project-display-name.validatingpolicy.yaml
+        template: templates/project-display-name-unique.validatingpolicy.yaml
       - hasDocuments:
           count: 0
         template: templates/project-display-name.globalcontextentry.yaml
   - it: denies a duplicate display name on a created or renamed Rancher project when enabled
     set:
       projectPolicy.uniqueDisplayName: true
-    template: templates/project-display-name.validatingpolicy.yaml
+    template: templates/project-display-name-unique.validatingpolicy.yaml
     asserts:
       - isKind:
           of: ValidatingPolicy
@@ -33,7 +33,7 @@ tests:
           of: policies.kyverno.io/v1
       - equal:
           path: metadata.name
-          value: drover-project-display-name
+          value: drover.project-display-name-unique
       - equal:
           path: spec.failurePolicy
           value: Fail
@@ -58,7 +58,7 @@ tests:
   - it: skips the project-sync service user and the updates that keep the display name
     set:
       projectPolicy.uniqueDisplayName: true
-    template: templates/project-display-name.validatingpolicy.yaml
+    template: templates/project-display-name-unique.validatingpolicy.yaml
     asserts:
       - lengthEqual:
           path: spec.matchConditions
@@ -78,7 +78,7 @@ tests:
     set:
       projectPolicy.uniqueDisplayName: true
       projectPolicy.failurePolicy: Ignore
-    template: templates/project-display-name.validatingpolicy.yaml
+    template: templates/project-display-name-unique.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.failurePolicy

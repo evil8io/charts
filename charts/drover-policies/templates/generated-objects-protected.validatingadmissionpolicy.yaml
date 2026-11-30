@@ -1,9 +1,9 @@
-{{- if (index .Values.policies "generated-integrity").enabled }}
+{{- if (index .Values.policies "generated-objects-protected").enabled }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: drover.generated-integrity
+  name: drover.generated-objects-protected
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:

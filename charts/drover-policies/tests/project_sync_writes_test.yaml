@@ -2,8 +2,8 @@
 suite: project-sync writes
 
 templates:
-  - templates/project-sync-writes.validatingadmissionpolicy.yaml
-  - templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+  - templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
+  - templates/project-sync-writes-managed-only.validatingadmissionpolicybinding.yaml
 
 release:
   name: drover-policies
@@ -12,15 +12,15 @@ release:
 tests:
   - it: matches each request of the project-sync user, fails closed, and denies a request that the policy does not allow
     asserts:
-      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.project-sync-writes
-      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+          value: drover.project-sync-writes-managed-only
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
         equal:
           path: spec.failurePolicy
           value: Fail
-      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
         equal:
           path: spec.matchConstraints.resourceRules
           value:
@@ -32,23 +32,23 @@ tests:
                 - "*"
               resources:
                 - "*/*"
-      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
         equal:
           path: spec.matchConditions
           value:
             - name: project-sync-user
               expression: request.userInfo.username == "u-drover-project-sync"
-      - template: templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicybinding.yaml
         equal:
           path: spec
           value:
-            policyName: drover.project-sync-writes
+            policyName: drover.project-sync-writes-managed-only
             validationActions:
               - Deny
   - it: allows a binding of an extra role only when the role is in the bindings value
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     set:
-      policies.project-sync-writes.bindings:
+      policies.project-sync-writes-managed-only.bindings:
         - clusterRole: drover:public-read
         - role: drover:public-read
           namespace: kube-public
@@ -60,7 +60,7 @@ tests:
           path: spec.variables[?(@.name == "roleBindingWrite")].expression
           pattern: 'object\.roleRef\.name\) in \["kube-public/drover:public-read"\]'
   - it: does not allow a binding of an extra role when the bindings value is empty
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "clusterRoleBindingWrite")].expression
@@ -69,7 +69,7 @@ tests:
           path: spec.variables[?(@.name == "roleBindingWrite")].expression
           pattern: 'object\.roleRef\.name\) in \[\]'
   - it: reads the keys of drover under managedPrefix
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     set:
       managedPrefix: example.com/
     asserts:
@@ -80,12 +80,12 @@ tests:
           path: spec.variables[?(@.name == "namespaceUpdate")].expression
           pattern: 'k in \["example\.com/synced-labels","example\.com/synced-annotations"\]'
   - it: lets the project-sync user change only the copy keys, its records, and the project annotation of an account namespace or of drover-openbao without a project
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     set:
-      policies.project-sync-writes.labelKeys:
+      policies.project-sync-writes-managed-only.labelKeys:
         - evil8.io/cost-center
         - project.name
-      policies.project-sync-writes.annotationKeys:
+      policies.project-sync-writes-managed-only.annotationKeys:
         - project.display_name
     asserts:
       - matchRegex:
@@ -98,11 +98,11 @@ tests:
           path: spec.variables[?(@.name == "namespaceCreate")].expression
           pattern: 'variables\.annotations\.all\(k, k == "field\.cattle\.io/projectId"\)'
   - it: denies a binding of a project role in a platform namespace
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     set:
       policies.namespace-platform-metadata.namespaces:
         - cattle-system
-      policies.namespace-platform-name.deniedPrefixes:
+      policies.namespace-platform-name-deny.deniedPrefixes:
         - kube-
         - drover-
     asserts:
@@ -115,18 +115,18 @@ tests:
           path: spec.variables[?(@.name == "roleBindingWrite")].expression
           pattern: '!variables\.platformNamespace && variables\.namespaceProject\.endsWith'
   - it: denies a change of the spec, the status, or the metadata of a project, except an annotation under managedPrefix
-    template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+    template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "projectUpdate")].expression
           pattern: 'object\.spec == oldObject\.spec.*object\.status == oldObject\.status[\s\S]*object\.metadata\[k\] == oldObject\.metadata\[k\]'
   - it: renders nothing when the policy is off
     set:
-      policies.project-sync-writes.enabled: false
+      policies.project-sync-writes-managed-only.enabled: false
     asserts:
-      - template: templates/project-sync-writes.validatingadmissionpolicy.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/project-sync-writes.validatingadmissionpolicybinding.yaml
+      - template: templates/project-sync-writes-managed-only.validatingadmissionpolicybinding.yaml
         hasDocuments:
           count: 0

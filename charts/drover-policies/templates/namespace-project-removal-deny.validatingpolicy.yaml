@@ -1,9 +1,9 @@
-{{- if (index .Values.policies "namespace-orphan").enabled }}
+{{- if (index .Values.policies "namespace-project-removal-deny").enabled }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: drover.namespace-orphan
+  name: drover.namespace-project-removal-deny
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

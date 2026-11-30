@@ -1,10 +1,10 @@
-{{- if (index .Values.policies "managed-metadata").enabled }}
+{{- if (index .Values.policies "managed-metadata-protected").enabled }}
 {{- $prefix := .Values.managedPrefix | toJson }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: drover.managed-metadata
+  name: drover.managed-metadata-protected
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:

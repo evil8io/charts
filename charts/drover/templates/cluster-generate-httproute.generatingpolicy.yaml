@@ -7,7 +7,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: GeneratingPolicy
 metadata:
-  name: {{ include "drover.fullname" . }}-routes
+  name: {{ include "drover.fullname" . }}.cluster-generate-httproute
   labels:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:

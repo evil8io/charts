@@ -1,11 +1,11 @@
-{{- $policy := index .Values.policies "project-sync-writes" }}
+{{- $policy := index .Values.policies "project-sync-writes-managed-only" }}
 {{- if $policy.enabled }}
 {{- $tenantProject := printf "%stenant-project" .Values.managedPrefix | toJson }}
 {{- $role := printf "%srole" .Values.managedPrefix | toJson }}
 {{- $accountProject := printf "%saccount-project" .Values.managedPrefix | toJson }}
 {{- $records := list (printf "%ssynced-labels" .Values.managedPrefix) (printf "%ssynced-annotations" .Values.managedPrefix) }}
 {{- $platformNamespaces := (index .Values.policies "namespace-platform-metadata").namespaces | default list }}
-{{- $platformPrefixes := (index .Values.policies "namespace-platform-name").deniedPrefixes | default list }}
+{{- $platformPrefixes := (index .Values.policies "namespace-platform-name-deny").deniedPrefixes | default list }}
 {{- $labelKeys := $policy.labelKeys | default list }}
 {{- $annotationKeys := $policy.annotationKeys | default list }}
 {{- $clusterRoles := list }}
@@ -21,7 +21,7 @@
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: drover.project-sync-writes
+  name: drover.project-sync-writes-managed-only
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
 spec:
@@ -203,8 +203,8 @@ spec:
       message: >-
         The drover project sync can create only its account namespaces and the namespace
         drover-openbao. It can delete only its account namespaces. In an update of a namespace, it
-        can change only the labels in policies.project-sync-writes.labelKeys, the annotations in
-        policies.project-sync-writes.annotationKeys, and its records
+        can change only the labels in policies.project-sync-writes-managed-only.labelKeys, the annotations in
+        policies.project-sync-writes-managed-only.annotationKeys, and its records
         {{ .Values.managedPrefix }}synced-labels and {{ .Values.managedPrefix }}synced-annotations.
         It can also set the annotation field.cattle.io/projectId of an account namespace or of
         drover-openbao while the namespace is not in a project.
@@ -227,7 +227,7 @@ spec:
             variables.roleBindingWrite)
       message: >-
         The drover project sync can write only the RoleBinding drover-openbao, a RoleBinding to a Role
-        in policies.project-sync-writes.bindings, and a RoleBinding of a project role. It can create
+        in policies.project-sync-writes-managed-only.bindings, and a RoleBinding of a project role. It can create
         or update a RoleBinding of a project role only in a namespace of its project, outside the
         platform namespaces.
     - expression: >-
@@ -239,7 +239,7 @@ spec:
         The drover project sync can write only a ClusterRoleBinding of a project role. In a create or
         an update, the roleRef must be the ClusterRole <project>-namespaces-edit or
         <project>-namespaces-readonly, create-ns, or a ClusterRole in
-        policies.project-sync-writes.bindings.
+        policies.project-sync-writes-managed-only.bindings.
     - expression: >-
         variables.resource != "management.cattle.io/projects" || (
           request.operation == "CREATE" ? variables.projectCreate : variables.projectUpdate)

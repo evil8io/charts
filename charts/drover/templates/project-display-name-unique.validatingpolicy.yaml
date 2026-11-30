@@ -3,7 +3,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: {{ include "drover.fullname" . }}-project-display-name
+  name: {{ include "drover.fullname" . }}.project-display-name-unique
   labels:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:

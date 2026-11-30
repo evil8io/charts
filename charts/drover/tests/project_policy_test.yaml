@@ -1,8 +1,8 @@
 ---
-suite: project policy
+suite: project metadata required policy
 
 templates:
-  - templates/project-policy.validatingpolicy.yaml
+  - templates/project-metadata-required.validatingpolicy.yaml
   - templates/kyverno-rbac.yaml
 
 release:
@@ -14,14 +14,14 @@ set:
 
 tests:
   - it: renders no policy by default
-    template: templates/project-policy.validatingpolicy.yaml
+    template: templates/project-metadata-required.validatingpolicy.yaml
     asserts:
       - hasDocuments:
           count: 0
   - it: requires the listed keys on a created or updated Rancher project
     values:
       - ../ci/all-components-values.yaml
-    template: templates/project-policy.validatingpolicy.yaml
+    template: templates/project-metadata-required.validatingpolicy.yaml
     asserts:
       - isKind:
           of: ValidatingPolicy
@@ -29,7 +29,7 @@ tests:
           of: policies.kyverno.io/v1
       - equal:
           path: metadata.name
-          value: drover-projects
+          value: drover.project-metadata-required
       - equal:
           path: spec.failurePolicy
           value: Fail
@@ -53,7 +53,7 @@ tests:
       - ../ci/all-components-values.yaml
     set:
       rancher.namespace: rancher-system
-    template: templates/project-policy.validatingpolicy.yaml
+    template: templates/project-metadata-required.validatingpolicy.yaml
     asserts:
       - lengthEqual:
           path: spec.matchConditions
@@ -83,7 +83,7 @@ tests:
     set:
       projectPolicy.requiredLabels:
         - evil8.io/team
-    template: templates/project-policy.validatingpolicy.yaml
+    template: templates/project-metadata-required.validatingpolicy.yaml
     asserts:
       - failedTemplate:
           errorMessage: projectPolicy.requiredLabels must be a subset of projectSync.labelKeys, because a key that the sync does not copy reaches no namespace
@@ -92,7 +92,7 @@ tests:
       - ../ci/all-components-values.yaml
     set:
       projectPolicy.failurePolicy: Ignore
-    template: templates/project-policy.validatingpolicy.yaml
+    template: templates/project-metadata-required.validatingpolicy.yaml
     asserts:
       - equal:
           path: spec.failurePolicy

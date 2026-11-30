@@ -71,7 +71,7 @@ tests:
             - patch
   - it: drops the monitor writes with the monitor policies
     set:
-      policies.prometheus-monitors.enabled: false
+      policies.prometheus-monitor-namespaceselector.enabled: false
     asserts:
       - hasDocuments:
           count: 1

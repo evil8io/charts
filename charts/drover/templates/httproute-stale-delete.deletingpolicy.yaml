@@ -1,7 +1,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: NamespacedDeletingPolicy
 metadata:
-  name: {{ include "drover.fullname" . }}-routes
+  name: {{ include "drover.fullname" . }}.httproute-stale-delete
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "drover.labels" . | nindent 4 }}

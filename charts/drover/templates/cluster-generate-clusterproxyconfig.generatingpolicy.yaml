@@ -2,7 +2,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: GeneratingPolicy
 metadata:
-  name: {{ include "drover.fullname" . }}-cluster-proxy-configs
+  name: {{ include "drover.fullname" . }}.cluster-generate-clusterproxyconfig
   labels:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:

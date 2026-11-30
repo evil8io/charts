@@ -25,8 +25,8 @@
   `projectSync.serviceAccounts.enabled` is true.
 - The drover-policies chart in the Rancher cluster and in each downstream cluster, with
   these settings:
-  - The policies `drover.managed-metadata`, `drover.project-sync-writes`, and
-    `drover.reserved-project-accounts` are enabled.
+  - The policies `drover.managed-metadata-protected`, `drover.project-sync-writes-managed-only`, and
+    `drover.reserved-project-accounts-deny` are enabled.
   - `managedPrefix` is at its default.
   - `kyverno.namespace` is the namespace of Kyverno.
 
@@ -82,9 +82,9 @@ These items are copied from a Rancher project to each namespace of the project:
 When a key is removed from the project, drover removes the key from the namespaces.
 
 In each cluster, list the keys of `projectSync.labelKeys` and `projectSync.nameLabel` in
-`policies.project-sync-writes.labelKeys` of the drover-policies chart. List the keys of
+`policies.project-sync-writes-managed-only.labelKeys` of the drover-policies chart. List the keys of
 `projectSync.annotationKeys` and `projectSync.nameAnnotation` in
-`policies.project-sync-writes.annotationKeys`. Otherwise, the API server denies each
+`policies.project-sync-writes-managed-only.annotationKeys`. Otherwise, the API server denies each
 namespace update in which drover copies a key that is not in these lists.
 
 ## Required project metadata
@@ -130,7 +130,7 @@ rights of each project ServiceAccount.
 To bind extra roles to every project ServiceAccount, set
 `projectSync.serviceAccounts.bindings`. An entry is `{clusterRole: <name>}` or
 `{role: <name>, namespace: <namespace>}`. For a `role` entry, the namespace must exist
-in every cluster. Set the same list in `policies.project-sync-writes.bindings` of the
+in every cluster. Set the same list in `policies.project-sync-writes-managed-only.bindings` of the
 drover-policies chart in each cluster. Otherwise, the API server denies the bindings of
 these roles.
 
