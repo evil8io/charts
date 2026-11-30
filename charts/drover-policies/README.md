@@ -4,11 +4,18 @@ Multi-tenancy policies and roles for [drover](https://github.com/evil8io/drover)
 the chart in the Rancher management cluster and in each downstream cluster. The chart needs
 Kyverno 1.19+ and Kubernetes 1.30+.
 
+For the hostname policies, Kyverno reads the Gateway API kinds HTTPRoute, GRPCRoute,
+TLSRoute, and ListenerSet in version `v1`. When the cluster does not serve one of these
+kinds, set `globalContextEntries.<name>.enabled` to `false` for it, for example
+`globalContextEntries.tlsroutes.enabled: false`. Otherwise, Kyverno cannot load the entry.
+It then denies each route with a Gateway parent, or each ListenerSet, in the namespaces of
+the tenants.
+
 ## Policies
 
 | Policy | Kind | Rule |
 |---|---|---|
-| `drover.namespace-project` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. |
+| `drover.namespace-project` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
 | `drover.namespace-quotas.<revision>` | GeneratingPolicy | Kyverno generates a ResourceQuota and a LimitRange in every namespace of a tenant. |
 | `drover.namespace-metadata` | ValidatingPolicy | A tenant cannot change the labels and the annotations that the drover project sync copies from a project to its namespaces. |
 | `drover.namespace-platform-metadata` | MutatingPolicy | Kyverno sets the platform labels and annotations on every platform namespace. |

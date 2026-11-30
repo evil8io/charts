@@ -327,6 +327,51 @@ tests:
           content:
             expression: '!variables.projectUnknown'
             message: The project of this namespace is not known yet. Try again in a minute.
+  - it: denies a governed route or a listener set while an entry of the routes, the Services, or the listener sets is not loaded
+    asserts:
+      - template: templates/route-hostname.validatingpolicy.yaml
+        equal:
+          path: spec.variables[?(@.name == "entriesLoaded")].expression
+          value: >-
+            (globalContext.Get("drover-httproutes", "") == null ? false : true) &&
+            (globalContext.Get("drover-grpcroutes", "") == null ? false : true) &&
+            (globalContext.Get("drover-tlsroutes", "") == null ? false : true) &&
+            (globalContext.Get("drover-services", "") == null ? false : true)
+      - template: templates/route-hostname.validatingpolicy.yaml
+        contains:
+          path: spec.validations
+          content:
+            expression: '!variables.governed || variables.entriesLoaded'
+            message: The hostnames that are in use in this cluster are not known yet. Try again in a minute.
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        equal:
+          path: spec.variables[?(@.name == "entriesLoaded")].expression
+          value: '(globalContext.Get("drover-listenersets", "") == null ? false : true)'
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        contains:
+          path: spec.validations
+          content:
+            expression: '!variables.hasProject || variables.entriesLoaded'
+            message: The hostnames that are in use in this cluster are not known yet. Try again in a minute.
+  - it: checks only the entries that Helm renders in the hostname policies
+    set:
+      globalContextEntries.tlsroutes.enabled: false
+      globalContextEntries.listenersets.enabled: false
+    asserts:
+      - template: templates/route-hostname.validatingpolicy.yaml
+        equal:
+          path: spec.variables[?(@.name == "entriesLoaded")].expression
+          value: >-
+            (globalContext.Get("drover-httproutes", "") == null ? false : true) &&
+            (globalContext.Get("drover-grpcroutes", "") == null ? false : true) &&
+            (globalContext.Get("drover-services", "") == null ? false : true)
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        notExists:
+          path: spec.variables[?(@.name == "entriesLoaded")]
+      - template: templates/listenerset-hostname.validatingpolicy.yaml
+        lengthEqual:
+          path: spec.validations
+          count: 4
   - it: generates nothing for a namespace that is terminating
     template: templates/namespace-quotas.generatingpolicy.yaml
     asserts:
@@ -538,6 +583,27 @@ tests:
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
+  - it: denies a namespace without a project annotation while the cluster role bindings entry is not loaded, unless the requester may manage the namespaces of every project
+    template: templates/namespace-project.validatingpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.variables[?(@.name == "entriesLoaded")].expression
+          value: '(globalContext.Get("drover-clusterrolebindings", "") == null ? false : true)'
+      - contains:
+          path: spec.validations
+          content:
+            expression: variables.entriesLoaded || variables.unrestricted
+            message: The Rancher projects of the requester are not known yet. Try again in a minute.
+  - it: does not deny a namespace for the cluster role bindings entry when Helm does not render the entry
+    set:
+      globalContextEntries.clusterrolebindings.enabled: false
+    template: templates/namespace-project.validatingpolicy.yaml
+    asserts:
+      - notExists:
+          path: spec.variables[?(@.name == "entriesLoaded")]
+      - lengthEqual:
+          path: spec.validations
+          count: 1
   - it: sets the platform metadata on a namespace without a project or in the list, when a value is missing
     set:
       policies.namespace-platform-metadata.namespaces:

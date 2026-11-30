@@ -1,4 +1,5 @@
 {{- if (index .Values.policies "listenerset-hostname").enabled }}
+{{- $entriesLoaded := include "drover-policies.entriesLoaded" (dict "root" . "names" (list "listenersets")) }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -19,6 +20,10 @@ metadata:
       a ListenerSet outside the project.
       A listener without a hostname is a catch-all on its port. The hostname
       match is exact, so a wildcard and an exact name do not conflict.
+      {{- if $entriesLoaded }}
+      It also denies a ListenerSet in a namespace of a project while the
+      GlobalContextEntry drover-listenersets is not loaded.
+      {{- end }}
 spec:
   evaluation:
     background:
@@ -41,6 +46,11 @@ spec:
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
     - name: listenersetsAll
       expression: 'globalContext.Get("drover-listenersets", "") == null ? [] : globalContext.Get("drover-listenersets", "")'
+    {{- if $entriesLoaded }}
+    - name: entriesLoaded
+      expression: >-
+        {{ $entriesLoaded }}
+    {{- end }}
     {{- include "drover-policies.projectVariables" (dict "ns" "namespaceObject") | nindent 4 }}
     {{- include "drover-policies.projectUnknownVariable" . | nindent 4 }}
     - name: hostnames
@@ -75,4 +85,10 @@ spec:
         !variables.projectUnknown
       message: >-
         The project of this namespace is not known yet. Try again in a minute.
+    {{- if $entriesLoaded }}
+    - expression: >-
+        !variables.hasProject || variables.entriesLoaded
+      message: >-
+        The hostnames that are in use in this cluster are not known yet. Try again in a minute.
+    {{- end }}
 {{- end }}

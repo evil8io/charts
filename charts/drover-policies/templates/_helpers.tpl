@@ -89,6 +89,17 @@ services:
 {{- end -}}
 {{- end }}
 
+{{- /* CEL: true while each entry in .names that Helm renders is loaded, else false. Renders "" when Helm renders none of them, because Kyverno never loads an entry that does not exist. */ -}}
+{{- define "drover-policies.entriesLoaded" -}}
+{{- $terms := list -}}
+{{- range .names -}}
+{{- if include "drover-policies.gceEnabled" (dict "root" $.root "name" .) -}}
+{{- $terms = append $terms (printf "(globalContext.Get(\"drover-%s\", \"\") == null ? false : true)" .) -}}
+{{- end -}}
+{{- end -}}
+{{- join " && " $terms -}}
+{{- end }}
+
 {{- /* CEL: the project annotation of the namespace object that the CEL expression in . names, or "". */ -}}
 {{- define "drover-policies.projectAnnotation" -}}
 (has({{ . }}.metadata.annotations) && "field.cattle.io/projectId" in {{ . }}.metadata.annotations ? {{ . }}.metadata.annotations["field.cattle.io/projectId"] : "")

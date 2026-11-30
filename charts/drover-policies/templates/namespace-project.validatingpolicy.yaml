@@ -1,5 +1,6 @@
 {{- if (index .Values.policies "namespace-project").enabled }}
 {{- $nameAnnotation := (index .Values.policies "namespace-project").nameAnnotation }}
+{{- $entriesLoaded := include "drover-policies.entriesLoaded" (dict "root" . "names" (list "clusterrolebindings")) }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -21,6 +22,10 @@ metadata:
       The message lists the annotation values to choose from, each with the
       display name of the project when a namespace of the project has the
       name annotation.
+      {{- if $entriesLoaded }}
+      While the GlobalContextEntry drover-clusterrolebindings is not loaded,
+      the policy denies such a Namespace for each requester who is not exempt.
+      {{- end }}
 spec:
   evaluation:
     background:
@@ -46,6 +51,11 @@ spec:
       expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
     - name: crbAll
       expression: 'globalContext.Get("drover-clusterrolebindings", "") == null ? [] : globalContext.Get("drover-clusterrolebindings", "")'
+    {{- if $entriesLoaded }}
+    - name: entriesLoaded
+      expression: >-
+        {{ $entriesLoaded }}
+    {{- end }}
     - name: clusterIds
       expression: |-
         variables.nsAll.filter(ns,
@@ -125,4 +135,9 @@ spec:
         'This namespace is not in a Rancher project. Set the annotation field.cattle.io/projectId to one of: ' +
         variables.choices.join(', ') +
         '. The project id is in the Rancher URL of the project.'
+    {{- if $entriesLoaded }}
+    - expression: variables.entriesLoaded || variables.unrestricted
+      message: >-
+        The Rancher projects of the requester are not known yet. Try again in a minute.
+    {{- end }}
 {{- end }}
