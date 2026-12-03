@@ -370,5 +370,9 @@ prometheus-node-exporter:
     monitor:
       enabled: true
       jobLabel: jobLabel
+      relabelings:
+        - sourceLabels:
+            - __meta_kubernetes_pod_node_name
+          targetLabel: node
   rbac:
     pspEnabled: false
