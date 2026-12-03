@@ -470,6 +470,16 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/node-local-dns-0.1.0/node-local-dns-0.1.0.tgz
     version: 0.1.0
+  node-sysctl:
+  - apiVersion: v2
+    created: "2026-12-03T15:28:16.81522449Z"
+    description: Set kernel parameters (sysctls) on each selected node
+    digest: a2e3eae4998ef83a169d9a00e4397e7d6d72ca9a3b0245e6b2ee3664ba4fe317
+    name: node-sysctl
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-sysctl-0.1.0/node-sysctl-0.1.0.tgz
+    version: 0.1.0
   opentelemetry-collectors:
   - apiVersion: v2
     appVersion: 0.166.0
@@ -1141,4 +1151,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-03T11:38:46.656763477Z"
+generated: "2026-12-03T15:28:16.815379369Z"
