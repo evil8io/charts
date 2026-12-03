@@ -1,0 +1,7 @@
+The pods of the DaemonSet {{ include "node-sysctl.fullname" . }} set the kernel parameters of the value sysctls on each selected node.
+
+Show the pods:
+  kubectl --namespace {{ .Release.Namespace }} get pods --selector {{ include "node-sysctl.selectorLabels" . | replace ": " "=" | replace "\n" "," }}
+
+Show the parameters that the pods wrote:
+  kubectl --namespace {{ .Release.Namespace }} logs --selector {{ include "node-sysctl.selectorLabels" . | replace ": " "=" | replace "\n" "," }} --container sysctl --prefix --tail=-1

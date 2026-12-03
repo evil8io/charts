@@ -1,0 +1,47 @@
+---
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: dtzar/helm-kubectl
+  tag: "4.3.0"
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 16Mi
+
+labels: {}
+annotations: {}
+podLabels: {}
+podAnnotations: {}
+
+tolerations:
+  - operator: Exists
+
+affinity: {}
+
+nodeSelector:
+  kubernetes.io/os: linux
+
+priorityClassName: system-node-critical
+
+updateStrategy:
+  type: RollingUpdate
+
+taintRemover:
+  enabled: false
+  taint: startup-taint.cluster-autoscaler.kubernetes.io/sysctl-not-ready
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 128Mi
+
+# The kernel parameters of the nodes.
+sysctls: []
+# - name: net.ipv4.tcp_rmem
+#   value: "4096 87380 33554432"

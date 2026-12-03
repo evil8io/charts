@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: node-sysctl
+description: Set kernel parameters (sysctls) on each selected node
+type: application
+version: 0.1.0

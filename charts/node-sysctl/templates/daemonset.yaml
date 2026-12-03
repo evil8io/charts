@@ -1,0 +1,140 @@
+{{- if not .Values.sysctls }}
+{{- fail "sysctls must contain at least one entry" }}
+{{- end }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "node-sysctl.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  labels:
+    {{- include "node-sysctl.labels" . | nindent 4 }}
+    {{- with .Values.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  {{- with .Values.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "node-sysctl.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "node-sysctl.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      serviceAccountName: {{ include "node-sysctl.fullname" . }}
+      automountServiceAccountToken: {{ .Values.taintRemover.enabled }}
+      # The pod must start before the CNI plugin of a new node is ready
+      hostNetwork: true
+      hostPID: true
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: sysctl
+          image: {{ include "node-sysctl.image" . }}
+          # The script runs in the namespaces of the node
+          command:
+            - nsenter
+            - -t
+            - "1"
+            - -m
+            - -u
+            - -i
+            - -n
+            - -p
+            - --
+            - sh
+            - -c
+            - |
+              {{- .Files.Get "files/sysctl.sh" | nindent 14 }}
+            - sysctl
+          args:
+            {{- range .Values.sysctls }}
+            - {{ printf "%s=%s" .name .value | replace "$" "$$" | quote }}
+            {{- end }}
+          env:
+            # systemd applies the files in the order of their names. This name is after each name that starts with a digit.
+            - name: SYSCTL_FILE
+              value: /etc/sysctl.d/zz-{{ include "node-sysctl.fullname" . }}.conf
+          securityContext:
+            privileged: true
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- if .Values.taintRemover.enabled }}
+        - name: taint-remover
+          image: {{ include "node-sysctl.image" . }}
+          command:
+            - /bin/sh
+            - -euc
+            - |
+              for attempt in $(seq 1 60); do
+                out="$(kubectl taint node "$K8S_NODE_NAME" {{ printf "%s-" .Values.taintRemover.taint | quote }} 2>&1)" && exit 0
+                echo "$out"
+                case "$out" in
+                  *"not found"*) exit 0 ;;
+                esac
+                sleep 5
+              done
+              exit 1
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          {{- with .Values.taintRemover.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
+      containers:
+        - name: pause
+          image: {{ include "node-sysctl.image" . }}
+          command:
+            - /bin/sh
+            - -c
+            - trap 'exit 0' TERM; sleep infinity & wait
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
