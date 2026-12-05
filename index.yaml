@@ -483,6 +483,26 @@ entries:
   opentelemetry-collectors:
   - apiVersion: v2
     appVersion: 0.166.0
+    created: "2026-12-05T15:53:36.948408105Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.1.1
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.0
+    description: OpenTelemetry collectors for the logs, metrics, and events of a Kubernetes
+      cluster, managed by the opentelemetry-operator
+    digest: ca547d3da368b353dc6447637b35178a5a2e3cf706ce21f564dcfcfc542f34eb
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.1.33/opentelemetry-collectors-0.1.33.tgz
+    version: 0.1.33
+  - apiVersion: v2
+    appVersion: 0.166.0
     created: "2026-12-03T11:38:46.656609855Z"
     dependencies:
     - condition: kubeStateMetrics.enabled
@@ -1151,4 +1171,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-03T15:28:16.815379369Z"
+generated: "2026-12-05T15:53:36.948694287Z"
