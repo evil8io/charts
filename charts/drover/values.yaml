@@ -27,7 +27,7 @@ serviceUser:
     length: 32
   # The hook Jobs for the Rancher RBAC of the service users, the OpenBao roles, and the seal key.
   hook:
-    image: docker.io/dtzar/helm-kubectl:4.3.0@sha256:d5ecd564b636549b4f20012e713dcbac7af4dcac20665e2ca87663452d6654e6
+    image: docker.io/dtzar/helm-kubectl:4.3.2@sha256:dc829e19103b53f22db0721b356ceca3c8073974fc01b6185c13d6bcacaee3a3
     # The kubectl discovery of a Rancher cluster needs more than 64Mi.
     resources:
       requests:
