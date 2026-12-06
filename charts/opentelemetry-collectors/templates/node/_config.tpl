@@ -78,6 +78,8 @@ processors:
     wait_for_metadata: true
     wait_for_metadata_timeout: 10s
     {{- include "opentelemetry-collectors.k8sAttributes" (dict "daemonset" true "profiles" false) | nindent 4 }}
+  resource/node:
+    {{- include "opentelemetry-collectors.resourceNode" . | nindent 4 }}
   {{- with $detection }}
   resource_detection/env:
     {{- . | nindent 4 }}
@@ -111,6 +113,7 @@ service:
         {{- end }}
       processors:
         - k8s_attributes
+        - resource/node
         {{- if $detection }}
         - resource_detection/env
         {{- end }}
@@ -128,6 +131,7 @@ service:
         - prometheus
       processors:
         - k8s_attributes
+        - resource/node
         {{- if $detection }}
         - resource_detection/env
         {{- end }}
@@ -137,12 +141,28 @@ service:
         - batch
       exporters:
         - otlp_http
+    # The otelarrow receiver and the batch processor do not have a profiles signal.
+    profiles:
+      receivers:
+        - otlp
+      processors:
+        - k8s_attributes
+        - resource/node
+        {{- if $detection }}
+        - resource_detection/env
+        {{- end }}
+        {{- if $global }}
+        - resource/global
+        {{- end }}
+      exporters:
+        - otlp_http
     traces:
       receivers:
         - otlp
         - otelarrow
       processors:
         - k8s_attributes
+        - resource/node
         {{- if $detection }}
         - resource_detection/env
         {{- end }}

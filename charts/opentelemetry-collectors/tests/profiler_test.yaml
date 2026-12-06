@@ -68,6 +68,30 @@ tests:
     asserts:
       - exists:
           path: spec.config.receivers.profiling
+  - it: adds the cluster name and the node name to each profile
+    set:
+      collectors.profiler.enabled: true
+    asserts:
+      - equal:
+          path: spec.config.processors["resource/node"].attributes
+          value:
+            - action: insert
+              key: k8s.cluster.name
+              value: test-cluster
+            - action: insert
+              key: host.name
+              value: ${env:OTEL_K8S_NODE_NAME}
+            - action: insert
+              key: k8s.node.name
+              value: ${env:OTEL_K8S_NODE_NAME}
+            - action: insert
+              key: k8s.node.ip
+              value: ${env:OTEL_K8S_NODE_IP}
+      - equal:
+          path: spec.config.service.pipelines.profiles.processors
+          value:
+            - k8s_attributes
+            - resource/node
   - it: associates a profile with its pod by container.id first
     set:
       collectors.profiler.enabled: true

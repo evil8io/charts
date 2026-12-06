@@ -171,7 +171,7 @@ processors:
     metadata_keys:
       - x-scope-orgid
   groupbyattrs/loki:
-    keys: {{ toJson .Values.lokiIndexedLabels }}
+    keys: {{ toJson .Values.indexedLabels }}
 
   # https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md
   memory_limiter:
@@ -279,6 +279,11 @@ processors:
           - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
           - delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
           - truncate_all(resource.attributes, 2048)
+    profile_statements:
+      - context: resource
+        statements:
+          # Pyroscope stores every resource attribute of a profile as a label.
+          - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
 
   # Derives service.name from the promtail labels.
   transform/loki:
@@ -426,12 +431,15 @@ service:
     #--------------------------------------------------------------------
     # OTLP profiles
     #
-    # No processors: batch and memory_limiter have no profiles support. The
-    # exporter queue batches instead.
+    # The batch processor does not have a profiles signal. The exporter batches
+    # in its queue instead.
     #--------------------------------------------------------------------
     profiles:
       receivers:
         - otlp
+      processors:
+        - memory_limiter
+        - transform
       exporters:
         - otlp_http/pyroscope
 {{- end -}}

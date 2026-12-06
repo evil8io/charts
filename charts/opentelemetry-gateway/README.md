@@ -76,7 +76,8 @@ A rule with an empty peer value is left out.
 | `endpoints.logs`, `traces`, `metrics`, `profiles` | distributor Services in the release namespace | OTLP/HTTP endpoints of the backends. |
 | `selfTelemetry.endpoint` | `""` | OTLP gRPC endpoint (`host:port`) for the spans and metrics of the collectors. When the value is empty, the collectors do not export them. |
 | `selfTelemetry.tracesSampleRatio` | `0.01` | Sample ratio for the root spans of the collectors. |
-| `lokiIndexedLabels` | see values.yaml | Attribute keys that the collectors move from the log records to the resource. |
+| `indexedLabels` | see values.yaml | Resource attributes that Loki indexes as labels. The collectors move these keys from the log records to the resource. They remove every other resource attribute from a profile, except the keys of `profileLabels`. |
+| `profileLabels` | `[service.version]` | More resource attributes that the collectors keep on a profile. |
 | `droppedResourceAttributes` | see values.yaml | Resource attributes that the collectors delete from the traces, metrics, and logs. |
 | `noisyUrlAttributes` | see values.yaml | Span attributes that the collectors compare with `noisyUrlPatterns`. |
 | `noisyUrlPatterns` | see values.yaml | RE2 regular expressions. |

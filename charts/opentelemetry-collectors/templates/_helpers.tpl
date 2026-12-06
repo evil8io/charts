@@ -66,7 +66,8 @@ Image of a collector. Takes a dict with root and image; an empty tag selects the
 {{- end }}
 
 {{/*
-The env of every collector. The k8s_attributes filter, the eks detector, and the env detector read them.
+The env of every collector. The collector reads them for the k8s_attributes filter, the eks
+detector, the resource/node processor, and its own telemetry.
 */}}
 {{- define "opentelemetry-collectors.env" -}}
 - name: K8S_NODE_NAME
@@ -307,13 +308,12 @@ The metadata keys of the k8s_attributes processor and of the groupbyattrs proces
 The detectors of the resource_detection/env processor. Takes a dict with root and scope
 (node or cluster). The node collector receives the telemetry of its own node only, so
 node-scoped attributes are safe there. The cluster scope opts in cluster-scoped
-attributes only. An empty result omits the processor.
+attributes only. When the result is empty, Helm omits the processor. We leave out the
+env detector. It adds the pod and the namespace of the collector to the telemetry of a
+source that is not in a pod.
 */}}
 {{- define "opentelemetry-collectors.resourceDetectors" -}}
 {{- $detectors := list }}
-{{- if eq .scope "node" }}
-{{- $detectors = append $detectors "env" }}
-{{- end }}
 {{- if .root.Values.aws.enabled }}
 {{- $detectors = append $detectors "eks" }}
 {{- end }}
@@ -380,6 +380,25 @@ azure:
     {{- end }}
 {{- end }}
 {{- end }}
+{{- end }}
+
+{{/*
+The resource/node processor, from clusterName and the node of the collector.
+*/}}
+{{- define "opentelemetry-collectors.resourceNode" -}}
+attributes:
+  - action: insert
+    key: k8s.cluster.name
+    value: {{ required "clusterName is required" .Values.clusterName | quote }}
+  - action: insert
+    key: host.name
+    value: ${env:OTEL_K8S_NODE_NAME}
+  - action: insert
+    key: k8s.node.name
+    value: ${env:OTEL_K8S_NODE_NAME}
+  - action: insert
+    key: k8s.node.ip
+    value: ${env:OTEL_K8S_NODE_IP}
 {{- end }}
 
 {{/*

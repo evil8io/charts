@@ -16,10 +16,8 @@ spec:
   mode: daemonset
   serviceAccount: {{ $name }}
   image: {{ include "opentelemetry-collectors.image" (dict "root" . "image" .Values.image) | quote }}
-  {{- with .Values.featureGates }}
   args:
-    feature-gates: {{ . }}
-  {{- end }}
+    feature-gates: {{ list .Values.featureGates "service.profilesSupport" | compact | join "," }}
   {{- include "opentelemetry-collectors.podFields" (dict "root" . "collector" $v) | nindent 2 }}
   ports:
     - name: grpc

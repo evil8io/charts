@@ -14,20 +14,20 @@ Five [OpenTelemetry Collectors](https://opentelemetry.io/docs/collector/) for a 
 
 The node, cluster, and events collectors are on by default. To turn off one of these collectors, set `collectors.<collector>.enabled` to false. To turn on the profiler collector, set `collectors.profiler.enabled` to true. To turn on the cloudwatch collector, set `aws.enabled` and `aws.cloudwatch.enabled` to true.
 
-The node collector receives OTLP on port 4317 (gRPC and OTel Arrow) and port 4318 (HTTP) of the Service `<fullname>-node-collector`. It also scrapes the targets of each ServiceMonitor, PodMonitor, Probe, and ScrapeConfig object that does not have the labels of `collectors.cluster.targetAllocator.matchLabels`. To turn off one source of the node collector, set its key to false:
+The node collector receives OTLP on port 4317 (gRPC and OTel Arrow) and port 4318 (HTTP) of the Service `<fullname>-node-collector`. It accepts profiles on port 4318 only. It also scrapes the targets of each ServiceMonitor, PodMonitor, Probe, and ScrapeConfig object that does not have the labels of `collectors.cluster.targetAllocator.matchLabels`. To turn off one source of the node collector, set its key to false:
 
 - `collectors.node.logs.enabled`: the container logs.
 - `collectors.node.kubelet.enabled`: the kubelet metrics.
 - `collectors.node.cadvisor.enabled`: the cAdvisor metrics.
 - `collectors.node.targetAllocator.enabled`: the targets of the ServiceMonitor, PodMonitor, Probe, and ScrapeConfig objects.
 
-The cluster collector scrapes the targets of each ServiceMonitor, PodMonitor, Probe, and ScrapeConfig object that has the labels of `collectors.cluster.targetAllocator.matchLabels`. The default label is `target: opentelemetry-cluster-collector`. A target allocator divides these targets over the replicas of the cluster collector. To turn off these scrapes, set `collectors.cluster.targetAllocator.enabled` to false.
+The cluster collector scrapes the targets of each ServiceMonitor, PodMonitor, Probe, and ScrapeConfig object that has the labels of `collectors.cluster.targetAllocator.matchLabels`. It reads these objects only in the release namespace and in the namespaces of `collectors.cluster.targetAllocator.allowNamespaces`. The default label is `target: opentelemetry-cluster-collector`. To turn off these scrapes, set `collectors.cluster.targetAllocator.enabled` to false.
 
 The collectors do not scrape a ServiceMonitor endpoint that has `bearerTokenFile`, or that has `caFile`, `certFile`, or `keyFile` in `tlsConfig`. A collector reads such a file from its own pod. A user who can create a ServiceMonitor could thus read a file of the collector, for example its ServiceAccount token. The collectors scrape the other endpoints of the monitor.
 
-The cluster collector also scrapes the kube-apiserver. To turn off this scrape, set `collectors.cluster.scrapes.apiserver.enabled` to false.
+To turn off the kube-apiserver scrape of the cluster collector, set `collectors.cluster.scrapes.apiserver.enabled` to false.
 
-The events collector watches the Kubernetes events and sends them as logs with the service name `kubernetes-events`.
+The events collector sends the Kubernetes events as logs with the service name `kubernetes-events`.
 
 To change the config of a collector, set `collectors.<collector>.configOverrides`, or `aws.cloudwatch.configOverrides` for the cloudwatch collector. Helm deep-merges this value on top of the collector config. A list in the value replaces the list in the config.
 
@@ -78,7 +78,7 @@ For a cluster without Cilium, set `networkPolicy.enabled` to true. Helm then cre
 
 | Key | Default | Description |
 |---|---|---|
-| `clusterName` | `""` (required) | Name of the cluster, in the `k8s.cluster.name` resource attribute of every signal except the profiles. |
+| `clusterName` | `""` (required) | Name of the cluster, in the `k8s.cluster.name` resource attribute of every signal. |
 | `image.repository`, `image.tag` | `otel/opentelemetry-collector-k8s`, `""` | Image of the node, cluster, and events collectors. With an empty tag, Helm uses the chart `appVersion`. |
 | `featureGates` | `""` | Comma-separated feature gates for every collector. |
 | `exporter.endpoint` | `""` (required) | OTLP/HTTP endpoint of the backend, for example an OpenTelemetry gateway. |

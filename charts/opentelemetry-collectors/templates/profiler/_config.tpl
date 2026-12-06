@@ -1,6 +1,7 @@
 {{/*
 The config of the profiler collector. The eBPF profiler distribution has only the profiling
-receiver, and batch and memory_limiter have no profiles support, so the exporter queue batches.
+receiver. The batch processor does not have a profiles signal, so the exporter batches in its
+queue.
 */}}
 {{- define "opentelemetry-collectors.profiler.config" -}}
 receivers:
@@ -23,6 +24,8 @@ extensions:
 processors:
   k8s_attributes:
     {{- include "opentelemetry-collectors.k8sAttributes" (dict "daemonset" true "profiles" true) | nindent 4 }}
+  resource/node:
+    {{- include "opentelemetry-collectors.resourceNode" . | nindent 4 }}
 
 service:
   {{- if .Values.exporter.basicAuth.username }}
@@ -37,6 +40,7 @@ service:
         - profiling
       processors:
         - k8s_attributes
+        - resource/node
       exporters:
         - otlphttp
 {{- end }}

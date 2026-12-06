@@ -77,9 +77,22 @@ matches the snapshot with aws and fargate enabled:
               - from: connection
         wait_for_metadata: true
         wait_for_metadata_timeout: 10s
+      resource/node:
+        attributes:
+          - action: insert
+            key: k8s.cluster.name
+            value: test-cluster
+          - action: insert
+            key: host.name
+            value: ${env:OTEL_K8S_NODE_NAME}
+          - action: insert
+            key: k8s.node.name
+            value: ${env:OTEL_K8S_NODE_NAME}
+          - action: insert
+            key: k8s.node.ip
+            value: ${env:OTEL_K8S_NODE_IP}
       resource_detection/env:
         detectors:
-          - env
           - eks
           - k8s_api
         eks:
@@ -249,6 +262,7 @@ matches the snapshot with aws and fargate enabled:
             - otlp_http
           processors:
             - k8s_attributes
+            - resource/node
             - resource_detection/env
             - transform/delete_attributes
             - batch
@@ -261,17 +275,28 @@ matches the snapshot with aws and fargate enabled:
             - otlp_http
           processors:
             - k8s_attributes
+            - resource/node
             - resource_detection/env
             - batch
           receivers:
             - otlp
             - otelarrow
             - prometheus
+        profiles:
+          exporters:
+            - otlp_http
+          processors:
+            - k8s_attributes
+            - resource/node
+            - resource_detection/env
+          receivers:
+            - otlp
         traces:
           exporters:
             - otlp_http
           processors:
             - k8s_attributes
+            - resource/node
             - resource_detection/env
             - batch
           receivers:

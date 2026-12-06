@@ -76,9 +76,10 @@ selfTelemetry:
   # -- Sample ratio for the root spans of the collectors.
   tracesSampleRatio: 0.01
 
-# -- Attribute keys that the groupbyattrs/loki processor moves from the log records to
-# the resource. List the resource attributes that Loki indexes as labels.
-lokiIndexedLabels:
+# -- Resource attributes that Loki indexes as labels. The collectors move these keys
+# from the log records to the resource. On a profile, they keep only these keys and the
+# keys of profileLabels, because Pyroscope stores each resource attribute as a label.
+indexedLabels:
   - job
   - __aggregated_metric__
   - container.name
@@ -108,6 +109,11 @@ lokiIndexedLabels:
   - log.file.name
   - log.file.path
   - os.type
+
+# -- More resource attributes that the collectors keep on a profile. With the version of
+# a service as a label, you can compare the profiles of two versions.
+profileLabels:
+  - service.version
 
 # -- Resource attributes that the transform processor deletes from every signal.
 # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/

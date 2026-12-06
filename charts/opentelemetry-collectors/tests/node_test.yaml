@@ -153,15 +153,32 @@ tests:
           content:
             action: drop
             regex: fargate
-  - it: detects env and k8s_api without aws
+  - it: detects k8s_api without aws
     asserts:
       - template: templates/node/opentelemetrycollector.yaml
         equal:
           path: spec.config.processors["resource_detection/env"].detectors
           value:
-            - env
             - k8s_api
-  - it: adds the eks detector between env and k8s_api when aws.enabled is true
+  - it: adds the node attributes without the pod of the collector
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.processors["resource/node"].attributes
+          value:
+            - action: insert
+              key: k8s.cluster.name
+              value: test-cluster
+            - action: insert
+              key: host.name
+              value: ${env:OTEL_K8S_NODE_NAME}
+            - action: insert
+              key: k8s.node.name
+              value: ${env:OTEL_K8S_NODE_NAME}
+            - action: insert
+              key: k8s.node.ip
+              value: ${env:OTEL_K8S_NODE_IP}
+  - it: adds the eks detector before k8s_api when aws.enabled is true
     set:
       aws.enabled: true
     asserts:
@@ -169,7 +186,6 @@ tests:
         equal:
           path: spec.config.processors["resource_detection/env"].detectors
           value:
-            - env
             - eks
             - k8s_api
   - it: reports self telemetry to selfTelemetry.endpoint
@@ -268,6 +284,34 @@ tests:
               operator: NotIn
               values:
                 - custom-cluster-collector
+  - it: sets feature-gates to service.profilesSupport alone by default
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.args["feature-gates"]
+          value: service.profilesSupport
+  - it: prepends featureGates to feature-gates
+    set:
+      featureGates: "a,b"
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.args["feature-gates"]
+          value: a,b,service.profilesSupport
+  - it: receives profiles on the otlp receiver and sends them without the batch processor
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.profiles
+          value:
+            receivers:
+              - otlp
+            processors:
+              - k8s_attributes
+              - resource/node
+              - resource_detection/env
+            exporters:
+              - otlp_http
   - it: merges configOverrides into spec.config
     set:
       collectors.node.configOverrides:
@@ -291,7 +335,7 @@ tests:
       - template: templates/node/opentelemetrycollector.yaml
         matchSnapshot:
           path: spec.config
-  - it: adds the aks and azure detectors between env and k8s_api when azure.enabled is true
+  - it: adds the aks and azure detectors before k8s_api when azure.enabled is true
     set:
       azure.enabled: true
     asserts:
@@ -299,7 +343,6 @@ tests:
         equal:
           path: spec.config.processors["resource_detection/env"].detectors
           value:
-            - env
             - aks
             - azure
             - k8s_api
