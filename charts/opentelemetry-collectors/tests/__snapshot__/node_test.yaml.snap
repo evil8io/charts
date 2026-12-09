@@ -181,6 +181,10 @@ matches the snapshot with aws and fargate enabled:
                   source_labels:
                     - __name__
                     - le
+                - action: drop
+                  regex: kubernetes_feature_enabled
+                  source_labels:
+                    - __name__
               metrics_path: /metrics
               relabel_configs:
                 - action: drop
@@ -222,13 +226,18 @@ matches the snapshot with aws and fargate enabled:
                   source_labels:
                     - __name__
                 - action: drop
-                  regex: container_(file_descriptors|tasks_state|threads_max)
+                  regex: container_(blkio_device_usage_total|file_descriptors|tasks_state|threads_max)
                   source_labels:
                     - __name__
                 - action: drop
                   regex: container_spec.*
                   source_labels:
                     - __name__
+                - action: drop
+                  regex: container_network_.+;(lxc|cilium_).*
+                  source_labels:
+                    - __name__
+                    - interface
                 - action: drop
                   regex: .+;
                   source_labels:

@@ -44,31 +44,18 @@ label that the object has, and the network policies select on the operator's val
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{/*
-Name of a collector: <fullname>-<key>. Takes a dict with root and key.
-*/}}
 {{- define "opentelemetry-collectors.collectorName" -}}
 {{- printf "%s-%s" (include "opentelemetry-collectors.fullname" .root) .key }}
 {{- end }}
 
-{{/*
-Name of the shared ClusterRole.
-*/}}
 {{- define "opentelemetry-collectors.clusterRoleName" -}}
 {{- printf "%s-collectors" (include "opentelemetry-collectors.fullname" .) }}
 {{- end }}
 
-{{/*
-Image of a collector. Takes a dict with root and image; an empty tag selects the chart appVersion.
-*/}}
 {{- define "opentelemetry-collectors.image" -}}
 {{- printf "%s:%s" .image.repository (.image.tag | default .root.Chart.AppVersion) }}
 {{- end }}
 
-{{/*
-The env of every collector. The collector reads them for the k8s_attributes filter, the eks
-detector, the resource/node processor, and its own telemetry.
-*/}}
 {{- define "opentelemetry-collectors.env" -}}
 - name: K8S_NODE_NAME
   valueFrom:
@@ -101,9 +88,6 @@ detector, the resource/node processor, and its own telemetry.
   value: "k8s.pod.name=$(OTEL_K8S_POD_NAME),k8s.namespace.name=$(OTEL_K8S_NAMESPACE),k8s.node.name=$(OTEL_K8S_NODE_NAME),host.name=$(OTEL_K8S_NODE_NAME),k8s.node.ip=$(OTEL_K8S_NODE_IP),k8s.pod.ip=$(OTEL_K8S_POD_IP),k8s.cluster.name={{ required "clusterName is required" .Values.clusterName }}"
 {{- end }}
 
-{{/*
-Node affinity that keeps a collector off the Fargate nodes.
-*/}}
 {{- define "opentelemetry-collectors.affinity" -}}
 {{- if .Values.aws.fargate.enabled }}
 affinity:
@@ -120,9 +104,6 @@ affinity:
 {{- end }}
 {{- end }}
 
-{{/*
-The common pod fields of a collector. Takes a dict with root and collector (the values of the collector).
-*/}}
 {{- define "opentelemetry-collectors.podFields" -}}
 {{- with .collector.resources }}
 resources:
@@ -152,16 +133,10 @@ env:
   {{- include "opentelemetry-collectors.env" .root | nindent 2 }}
 {{- end }}
 
-{{/*
-The image of the target allocator.
-*/}}
 {{- define "opentelemetry-collectors.targetAllocatorImage" -}}
 {{- printf "%s:%s" .Values.targetAllocator.image.repository .Values.targetAllocator.image.tag }}
 {{- end }}
 
-{{/*
-The otlp_http exporter settings that every collector shares.
-*/}}
 {{- define "opentelemetry-collectors.exporterConfig" -}}
 endpoint: {{ required "exporter.endpoint is required" .Values.exporter.endpoint | quote }}
 {{- with .Values.exporter.tenant }}
@@ -178,9 +153,6 @@ auth:
 {{- end }}
 {{- end }}
 
-{{/*
-The basicauth extension, when exporter.basicAuth has a username.
-*/}}
 {{- define "opentelemetry-collectors.basicAuthExtension" -}}
 {{- if .Values.exporter.basicAuth.username }}
 basicauth:
@@ -190,9 +162,6 @@ basicauth:
 {{- end }}
 {{- end }}
 
-{{/*
-The service.telemetry block. Takes a dict with root and endpoint (host:port, or empty for no export).
-*/}}
 {{- define "opentelemetry-collectors.serviceTelemetry" -}}
 logs:
   encoding: json
@@ -227,9 +196,6 @@ traces:
   {{- end }}
 {{- end }}
 
-{{/*
-The k8s_attributes processor. Takes a dict with daemonset (bool) and profiles (bool).
-*/}}
 {{- define "opentelemetry-collectors.k8sAttributes" -}}
 {{- if .daemonset }}
 filter:
@@ -275,9 +241,6 @@ extract:
       from: pod
 {{- end }}
 
-{{/*
-The metadata keys of the k8s_attributes processor and of the groupbyattrs processor.
-*/}}
 {{- define "opentelemetry-collectors.k8sMetadata" -}}
 - k8s.namespace.name
 - k8s.pod.name
@@ -305,12 +268,9 @@ The metadata keys of the k8s_attributes processor and of the groupbyattrs proces
 {{- end }}
 
 {{/*
-The detectors of the resource_detection/env processor. Takes a dict with root and scope
-(node or cluster). The node collector receives the telemetry of its own node only, so
-node-scoped attributes are safe there. The cluster scope opts in cluster-scoped
-attributes only. When the result is empty, Helm omits the processor. We leave out the
-env detector. It adds the pod and the namespace of the collector to the telemetry of a
-source that is not in a pod.
+We add the node attributes only in the node scope, because a collector in another scope
+receives the telemetry of more than one node. We leave out the env detector. It adds the
+pod and the namespace of the collector to the telemetry of a source that is not in a pod.
 */}}
 {{- define "opentelemetry-collectors.resourceDetectors" -}}
 {{- $detectors := list }}
@@ -382,9 +342,6 @@ azure:
 {{- end }}
 {{- end }}
 
-{{/*
-The resource/node processor, from clusterName and the node of the collector.
-*/}}
 {{- define "opentelemetry-collectors.resourceNode" -}}
 attributes:
   - action: insert
@@ -401,9 +358,6 @@ attributes:
     value: ${env:OTEL_K8S_NODE_IP}
 {{- end }}
 
-{{/*
-The resource/global processor, from resourceAttributes.
-*/}}
 {{- define "opentelemetry-collectors.resourceGlobal" -}}
 {{- with .Values.resourceAttributes }}
 attributes:
@@ -415,9 +369,6 @@ attributes:
 {{- end }}
 {{- end }}
 
-{{/*
-The global settings of the prometheus receiver.
-*/}}
 {{- define "opentelemetry-collectors.prometheusGlobal" -}}
 scrape_native_histograms: true
 always_scrape_classic_histograms: false
@@ -428,10 +379,6 @@ scrape_protocols:
   - OpenMetricsText1.0.0
 {{- end }}
 
-{{/*
-The kubelet and cAdvisor scrape jobs. Takes a dict with root, prefix (job name prefix),
-fargate (drop, keep, or empty), kubelet (bool), and cadvisor (bool).
-*/}}
 {{- define "opentelemetry-collectors.kubeletJobs" -}}
 {{- $root := .root }}
 {{- $fargate := .fargate }}
@@ -471,6 +418,9 @@ fargate (drop, keep, or empty), kubelet (bool), and cadvisor (bool).
     - source_labels: [__name__, le]
       action: drop
       regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)
+    - source_labels: [__name__]
+      action: drop
+      regex: kubernetes_feature_enabled
     {{- else }}
     - source_labels: [__name__]
       action: drop
@@ -483,11 +433,15 @@ fargate (drop, keep, or empty), kubelet (bool), and cadvisor (bool).
       regex: container_memory_(failures_total|mapped_file|swap)
     - source_labels: [__name__]
       action: drop
-      regex: container_(file_descriptors|tasks_state|threads_max)
+      regex: container_(blkio_device_usage_total|file_descriptors|tasks_state|threads_max)
     - source_labels: [__name__]
       action: drop
       regex: container_spec.*
-    # A cgroup id without a pod is system.slice or another non-pod cgroup.
+    # For a host-network pod, cAdvisor reports each Cilium device and each lxc device of the node.
+    # Cilium creates one lxc device on the node for each pod.
+    - source_labels: [__name__, interface]
+      action: drop
+      regex: container_network_.+;(lxc|cilium_).*
     - source_labels: [id, pod]
       action: drop
       regex: .+;
@@ -496,9 +450,6 @@ fargate (drop, keep, or empty), kubelet (bool), and cadvisor (bool).
 {{- end }}
 {{- end }}
 
-{{/*
-Merges configOverrides on top of a base config. Takes a dict with name, base (YAML string), and overrides (map).
-*/}}
 {{- define "opentelemetry-collectors.mergeConfig" -}}
 {{- $base := fromYaml .base -}}
 {{- if hasKey $base "Error" -}}
