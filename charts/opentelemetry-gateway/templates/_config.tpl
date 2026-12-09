@@ -1,6 +1,3 @@
-{{/*
-The base collector config. The otelConfig helper merges configOverrides on top.
-*/}}
 {{- define "opentelemetry-gateway.baseConfig" -}}
 receivers:
   otelarrow:
@@ -14,7 +11,7 @@ receivers:
             max_connection_age_grace: 10m
   otlp:
     protocols:
-      # The otelarrow receiver has no profiles signal, so OTLP gRPC gets its own port.
+      # The otelarrow receiver does not accept profiles, so OTLP gRPC uses a second port.
       grpc:
         endpoint: "0.0.0.0:4319"
         include_metadata: true
@@ -101,12 +98,8 @@ extensions:
 
 connectors:
   {{- if .Values.spanMetrics.enabled }}
-  {{- $dimensions := list
-    "db.system.name"
+  {{- $resourceDimensions := list
     "deployment.environment.name"
-    "http.request.method"
-    "http.response.status_code"
-    "http.route"
     "k8s.cluster.name"
     "k8s.container.name"
     "k8s.cronjob.name"
@@ -114,12 +107,18 @@ connectors:
     "k8s.deployment.name"
     "k8s.namespace.name"
     "k8s.statefulset.name"
-    "rpc.grpc.status_code"
-    "rpc.system"
-    "server.address"
     "service.namespace"
     "service.version"
     "telemetry.sdk.language"
+  }}
+  {{- $spanDimensions := list
+    "db.system.name"
+    "http.request.method"
+    "http.response.status_code"
+    "http.route"
+    "rpc.grpc.status_code"
+    "rpc.system"
+    "server.address"
   }}
   {{- range .Values.spanMetrics.extraDimensions }}
   {{- if has . (list "service.name" "span.name" "span.kind" "status.code" "collector.instance.id") }}
@@ -136,22 +135,19 @@ connectors:
     aggregation_temporality: AGGREGATION_TEMPORALITY_CUMULATIVE
     metrics_flush_interval: 15s
     metrics_expiration: 5m
-    resource_metrics_cache_size: 5000
+    resource_metrics_cache_size: 20000
     events:
       enabled: false
     exemplars:
       enabled: true
     dimensions:
-      {{- range uniq (concat $dimensions .Values.spanMetrics.extraDimensions) }}
+      {{- range uniq (concat (sortAlpha (concat $resourceDimensions $spanDimensions)) .Values.spanMetrics.extraDimensions) }}
       - name: {{ . | quote }}
       {{- end }}
     resource_metrics_key_attributes:
-      - deployment.environment.name
-      - k8s.cluster.name
-      - service.name
-      - service.namespace
-      - telemetry.sdk.language
-      - telemetry.sdk.name
+      {{- range uniq (concat (sortAlpha (concat (list "service.name" "telemetry.sdk.name") $resourceDimensions)) .Values.spanMetrics.extraDimensions) }}
+      - {{ . | quote }}
+      {{- end }}
   {{- end }}
   {{- if .Values.grafanaCloudMetrics.enabled }}
   # https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/grafanacloudconnector/README.md
@@ -181,8 +177,6 @@ processors:
 
   # Source:
   # https://nais.io/blog/posts/otel-from-0-to-100/
-  # The template escapes the backslashes and the double quotes of each pattern,
-  # because the pattern goes into an OTTL string literal.
   filter/drop_noisy_trace_urls:
     error_mode: ignore
     traces:
@@ -202,15 +196,14 @@ processors:
     trace_statements:
       - context: resource
         statements:
-          # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
           {{- range .Values.droppedResourceAttributes }}
           - delete_key(resource.attributes, {{ . | quote }})
           {{- end }}
           - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
       - context: span
         statements:
-          # Copies from the span attribute keys before semconv 1.21 (HTTP), 1.24
-          # (messaging), and 1.30 (database) to the current keys. The old key stays.
+          # Copies the span attribute keys of semconv before 1.17 (messaging), 1.21
+          # (HTTP), and 1.30 (database) to the current keys. The old key stays.
           - set(span.attributes["http.request.method"], span.attributes["http.method"]) where span.attributes["http.request.method"] == nil and span.attributes["http.method"] != nil
           - set(span.attributes["http.response.status_code"], Int(span.attributes["http.status_code"])) where span.attributes["http.response.status_code"] == nil and span.attributes["http.status_code"] != nil
           - set(span.attributes["rpc.grpc.status_code"], Int(span.attributes["grpc.status_code"])) where span.attributes["rpc.grpc.status_code"] == nil and span.attributes["grpc.status_code"] != nil
@@ -251,22 +244,20 @@ processors:
           # Replaces a high-cardinality span.name.
           # https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md#set_semconv_span_name
           - set_semconv_span_name("1.43.0")
-          # The semconv spec advises to drop these attributes.
-          # https://opentelemetry.io/docs/specs/otel/trace/semantic_conventions/span-general/#general-identity-attributes
+          # These attributes identify the end user of a request.
+          # https://opentelemetry.io/docs/specs/semconv/registry/attributes/enduser/
           - delete_key(span.attributes, "enduser.id")
           - delete_key(span.attributes, "enduser.role")
           - delete_key(span.attributes, "enduser.scope")
     metric_statements:
       - context: resource
         statements:
-          # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
           {{- range .Values.droppedResourceAttributes }}
           - delete_key(resource.attributes, {{ . | quote }})
           {{- end }}
           - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
           # The kubernetes-mixin dashboards, rules, and alerts need the cluster label.
           - set(resource.attributes["cluster"], resource.attributes["k8s.cluster.name"]) where (resource.attributes["cluster"] == nil and resource.attributes["k8s.cluster.name"] != nil)
-          # Bounds the cardinality.
           - limit(resource.attributes, 50, [])
           - truncate_all(resource.attributes, 2048)
       - context: datapoint
@@ -275,13 +266,11 @@ processors:
           # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
           - set(attributes["deployment.environment.name"], resource.attributes["deployment.environment.name"]) where resource.attributes["deployment.environment.name"] != nil
           - set(attributes["service.version"], resource.attributes["service.version"]) where resource.attributes["service.version"] != nil
-          # Bounds the cardinality.
           - limit(datapoint.attributes, 50, [])
           - truncate_all(datapoint.attributes, 2048)
     log_statements:
       - context: resource
         statements:
-          # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
           {{- range .Values.droppedResourceAttributes }}
           - delete_key(resource.attributes, {{ . | quote }})
           {{- end }}
@@ -294,7 +283,6 @@ processors:
           # Pyroscope stores every resource attribute of a profile as a label.
           - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
 
-  # Derives service.name from the promtail labels.
   transform/loki:
     error_mode: ignore
     log_statements:

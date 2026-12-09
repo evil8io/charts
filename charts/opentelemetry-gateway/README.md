@@ -85,5 +85,5 @@ A rule with an empty peer value is left out.
 | `grafanaCloudMetrics.enabled` | `false` | When true, the collectors derive Grafana Cloud host metrics from the spans. |
 | `httpRoute.enabled`, `hostnames`, `parentRefs` | off | HTTPRoute for OTLP/HTTP. |
 | `grpcRoute.enabled`, `hostnames`, `parentRefs` | off | GRPCRoute for OTLP gRPC and OTel Arrow. |
-| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, `4.3.0` | The image needs `kubectl` 1.31 or later. |
+| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, `4.3.2` | The image needs `kubectl` 1.31 or later. |
 | `readinessHook.timeout` | `4m` | Timeout of each `kubectl` call of the readiness hook. |
