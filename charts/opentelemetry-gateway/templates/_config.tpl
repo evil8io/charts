@@ -239,6 +239,15 @@ processors:
           - set(span.attributes["db.operation.name"], span.attributes["db.operation"]) where span.attributes["db.operation.name"] == nil and span.attributes["db.operation"] != nil
           - set(span.attributes["db.collection.name"], span.attributes["db.sql.table"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.sql.table"] != nil
           - set(span.attributes["messaging.destination.name"], span.attributes["messaging.destination"]) where span.attributes["messaging.destination.name"] == nil and span.attributes["messaging.destination"] != nil
+          # Removes a port suffix, for example from an HTTP Host header.
+          - set(span.attributes["server.address"], ExtractPatterns(span.attributes["server.address"], "^(?P<host>[^:]+):\\d+$")["host"]) where IsMatch(span.attributes["server.address"], "^[^:]+:\\d+$")
+          # Keeps only a hostname in server.address, a span metrics dimension. An IP
+          # address or a socket path changes at each restart, so we move it to the
+          # network address key of the span.
+          - set(span.cache["address"], span.attributes["server.address"]) where span.attributes["server.address"] != nil and not IsMatch(span.attributes["server.address"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
+          - set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
+          - set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
+          - delete_key(span.attributes, "server.address") where span.cache["address"] != nil
           # Replaces a high-cardinality span.name.
           # https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md#set_semconv_span_name
           - set_semconv_span_name("1.43.0")
