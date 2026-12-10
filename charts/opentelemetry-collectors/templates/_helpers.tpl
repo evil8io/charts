@@ -419,7 +419,7 @@ scrape_protocols:
   honor_timestamps: true
   metric_relabel_configs:
     - target_label: job
-      replacement: {{ $root.Release.Namespace }}/kubelet
+      replacement: kubelet
     {{- if eq $job "kubelet" }}
     - source_labels: [__name__, le]
       action: drop

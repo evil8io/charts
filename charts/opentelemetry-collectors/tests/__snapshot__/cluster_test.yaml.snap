@@ -58,7 +58,7 @@ matches the snapshot with aws and fargate enabled:
               kubernetes_sd_configs:
                 - role: node
               metric_relabel_configs:
-                - replacement: opentelemetry-collector/kubelet
+                - replacement: kubelet
                   target_label: job
                 - action: drop
                   regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)
@@ -95,7 +95,7 @@ matches the snapshot with aws and fargate enabled:
               kubernetes_sd_configs:
                 - role: node
               metric_relabel_configs:
-                - replacement: opentelemetry-collector/kubelet
+                - replacement: kubelet
                   target_label: job
                 - action: drop
                   regex: container_cpu_(load_average_10s|system_seconds_total|user_seconds_total)
