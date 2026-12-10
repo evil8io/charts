@@ -1,4 +1,7 @@
 {{- $fullname := include "opentelemetry-gateway.fullname" . }}
+{{- if gt (len $fullname) 44 }}
+{{- fail (printf "The name %q is longer than 44 characters. The opentelemetry-operator cuts the name of each collector Deployment and Service to 63 characters. The routes and the readiness hook thus contain the names of objects that do not exist. Set fullnameOverride to a shorter name." $fullname) }}
+{{- end }}
 {{- $config := include "opentelemetry-gateway.otelConfig" . }}
 {{- range $signal := splitList " " (include "opentelemetry-gateway.signals" .) }}
 ---
@@ -22,10 +25,8 @@ spec:
   deploymentUpdateStrategy:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- with $.Values.featureGates }}
   args:
-    feature-gates: {{ . }}
-  {{- end }}
+    feature-gates: {{ append (splitList "," $.Values.featureGates | compact) "service.profilesSupport" | uniq | join "," }}
   {{- with $.Values.resources }}
   resources:
     {{- toYaml . | nindent 4 }}

@@ -46,6 +46,10 @@ spec:
           protocol: TCP
         - port: 6443
           protocol: TCP
+        {{- if not (has (include "opentelemetry-collectors.exporterPort" .) (list "443" "6443")) }}
+        - port: {{ include "opentelemetry-collectors.exporterPort" . }}
+          protocol: TCP
+        {{- end }}
     {{- if .Values.collectors.node.enabled }}
     - to:
         - podSelector:
@@ -71,6 +75,47 @@ spec:
   policyTypes:
     - Ingress
   ingress:
+    - {}
+{{- end }}
+{{- if .Values.alloy.profileReceiver.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alloy-profile-receiver
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alloy-profile-receiver
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - port: {{ .Values.alloy.profileReceiver.port }}
+          protocol: TCP
+  egress:
+    - {}
+{{- end }}
+{{- if .Values.alloy.profiler.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alloy-profiler
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alloy-profiler
+  policyTypes:
+    - Egress
+  egress:
     - {}
 {{- end }}
 {{- end }}

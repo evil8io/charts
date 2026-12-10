@@ -383,6 +383,7 @@ scrape_protocols:
 {{- $root := .root }}
 {{- $fargate := .fargate }}
 {{- $prefix := .prefix }}
+{{- $ownNode := .ownNode }}
 {{- range $job := list "kubelet" "kubelet-cadvisor" }}
 {{- if or (and (eq $job "kubelet") $.kubelet) (and (eq $job "kubelet-cadvisor") $.cadvisor) }}
 - job_name: {{ $prefix }}{{ $job }}
@@ -401,6 +402,11 @@ scrape_protocols:
       action: {{ $fargate }}
       regex: {{ $value }}
     {{- end }}
+    {{- end }}
+    {{- if $ownNode }}
+    - source_labels: [__meta_kubernetes_node_name]
+      action: keep
+      regex: ${env:OTEL_K8S_NODE_NAME}
     {{- end }}
     - source_labels: [__address__]
       action: replace
@@ -448,6 +454,12 @@ scrape_protocols:
     {{- end }}
 {{- end }}
 {{- end }}
+{{- end }}
+
+{{- define "opentelemetry-collectors.exporterPort" -}}
+{{- $url := urlParse .Values.exporter.endpoint -}}
+{{- $port := regexFind ":[0-9]+$" (default "" $url.host) | trimPrefix ":" -}}
+{{- default (eq $url.scheme "http" | ternary "80" "443") $port -}}
 {{- end }}
 
 {{- define "opentelemetry-collectors.mergeConfig" -}}

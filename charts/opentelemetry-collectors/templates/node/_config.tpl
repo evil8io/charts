@@ -47,7 +47,7 @@ receivers:
       global:
         {{- include "opentelemetry-collectors.prometheusGlobal" . | nindent 8 }}
       scrape_configs:
-        {{- $jobs := include "opentelemetry-collectors.kubeletJobs" (dict "root" . "prefix" "" "fargate" (.Values.aws.fargate.enabled | ternary "drop" "") "kubelet" $v.kubelet.enabled "cadvisor" $v.cadvisor.enabled) }}
+        {{- $jobs := include "opentelemetry-collectors.kubeletJobs" (dict "root" . "prefix" "" "fargate" (.Values.aws.fargate.enabled | ternary "drop" "") "ownNode" (not $v.targetAllocator.enabled) "kubelet" $v.kubelet.enabled "cadvisor" $v.cadvisor.enabled) }}
         {{- if $jobs }}
         {{- $jobs | nindent 8 }}
         {{- else }} []

@@ -45,7 +45,7 @@ aws:
   # -- IAM role for the ServiceAccounts of the node, cluster, and events collectors (IRSA).
   roleArn: ""
   fargate:
-    # -- Keeps the collectors off the Fargate nodes.
+    # -- Keeps the collectors and the Alloy DaemonSets off the Fargate nodes.
     enabled: false
     # -- The node label of the Fargate nodes.
     nodeSelector:
@@ -56,8 +56,7 @@ aws:
     image:
       repository: otel/opentelemetry-collector-contrib
       tag: ""
-    # -- IAM role for the cloudwatch collector (IRSA). The role needs logs:FilterLogEvents. For a
-    # logGroups entry with a prefix or a pattern, the role also needs logs:DescribeLogGroups.
+    # -- IAM role for the cloudwatch collector (IRSA).
     roleArn: ""
     region: ""
     pollInterval: 1m
@@ -240,13 +239,72 @@ collectors:
     # -- Deep-merged on top of the events collector config.
     configOverrides: {}
 
-  # -- The profiler collector, a DaemonSet with the eBPF profiler distribution.
+alloy:
+  # -- Image of the two Alloy DaemonSets.
+  image:
+    repository: grafana/alloy
+    tag: v1.22.0
+  pyroscope:
+    # -- URL of Pyroscope, for example https://pyroscope.example.com.
+    endpoint: ""
+    # -- Value of the X-Scope-OrgID header.
+    tenant: ""
+    insecureSkipVerify: false
+    basicAuth:
+      username: ""
+      password: ""
+  # -- Static labels of every profile, next to k8s.cluster.name. A label of the pod with the same name is
+  # replaced by the static label.
+  externalLabels: {}
+  # -- Keys of the pod annotations resource.opentelemetry.io/<key> that are added to a profile as a label.
+  resourceAnnotations:
+    - deployment.environment
+    - deployment.environment.name
+  # -- Node selector requirements of the two DaemonSets.
+  # nodeAffinity:
+  #   - key: example.com/node-pool
+  #     operator: NotIn
+  #     values:
+  #       - gateway
+  nodeAffinity: []
+
+  # -- The profile receiver, a DaemonSet.
+  profileReceiver:
+    enabled: false
+    # -- Port of the Service and of the pods for the Pyroscope SDKs.
+    port: 4040
+    # -- Label of a pushed profile that contains the IP address of its pod.
+    podAddressLabel: k8s.pod.ip
+    resources:
+      limits:
+        memory: 300Mi
+      requests:
+        cpu: 50m
+        memory: 300Mi
+    podSecurityContext: {}
+    securityContext:
+      runAsUser: 473
+      runAsGroup: 473
+      runAsNonRoot: true
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+      capabilities:
+        drop:
+          - ALL
+    priorityClassName: system-node-critical
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations:
+      - operator: Exists
+
+  # -- The profiler, a DaemonSet in the host PID namespace.
   profiler:
     enabled: false
-    image:
-      repository: otel/opentelemetry-collector-ebpf-profiler
-      tag: ""
     resources:
+      limits:
+        memory: 250Mi
       requests:
         cpu: 50m
         memory: 250Mi
@@ -257,6 +315,7 @@ collectors:
       runAsGroup: 0
       privileged: false
       allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
       seccompProfile:
         type: Unconfined
       appArmorProfile:
@@ -274,14 +333,11 @@ collectors:
           - DAC_READ_SEARCH
           - SYSLOG
           - CHECKPOINT_RESTORE
-          - IPC_LOCK
     priorityClassName: system-node-critical
     nodeSelector:
       kubernetes.io/os: linux
     tolerations:
       - operator: Exists
-    # -- Deep-merged on top of the profiler collector config.
-    configOverrides: {}
 
 kubeStateMetrics:
   enabled: false

@@ -1,5 +1,5 @@
 OpenTelemetry collectors in the namespace {{ .Release.Namespace }}:
-{{- range $key := list "node" "cluster" "events" "profiler" }}
+{{- range $key := list "node" "cluster" "events" }}
 {{- if (index $.Values.collectors $key).enabled }}
   {{ $key }}: {{ include "opentelemetry-collectors.collectorName" (dict "root" $ "key" $key) }}
 {{- end }}
@@ -10,4 +10,8 @@ OpenTelemetry collectors in the namespace {{ .Release.Namespace }}:
 {{- if .Values.collectors.node.enabled }}
 
 OTLP endpoint of the node collector: {{ include "opentelemetry-collectors.collectorName" (dict "root" . "key" "node") }}-collector.{{ .Release.Namespace }}.svc.cluster.local.:4317 (gRPC and OTel Arrow), :4318 (HTTP)
+{{- end }}
+{{- if .Values.alloy.profileReceiver.enabled }}
+
+Pyroscope push endpoint of the profile receiver: alloy-profile-receiver.{{ .Release.Namespace }}.svc.cluster.local.:{{ .Values.alloy.profileReceiver.port }}
 {{- end }}

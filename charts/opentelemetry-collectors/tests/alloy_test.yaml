@@ -1,0 +1,904 @@
+---
+suite: alloy workloads
+
+templates:
+  - templates/alloy/profile-receiver.yaml
+  - templates/alloy/profiler.yaml
+  - templates/alloy/rbac.yaml
+
+release:
+  name: opentelemetry-collectors
+  namespace: opentelemetry-collector
+
+set:
+  clusterName: test-cluster
+  exporter.endpoint: http://gateway.example.com:4318
+  fullnameOverride: opentelemetry
+
+tests:
+  - it: renders nothing by default
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/alloy/profiler.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/alloy/rbac.yaml
+        hasDocuments:
+          count: 0
+  - it: renders a ConfigMap, a DaemonSet, and a Service for the profile receiver
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        hasDocuments:
+          count: 3
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        isKind:
+          of: ConfigMap
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        equal:
+          path: metadata.name
+          value: alloy-profile-receiver
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        isKind:
+          of: DaemonSet
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.serviceAccountName
+          value: alloy-profile-receiver
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 2
+        isKind:
+          of: Service
+      - template: templates/alloy/profiler.yaml
+        hasDocuments:
+          count: 0
+  - it: renders a ConfigMap and a DaemonSet for the profiler
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        hasDocuments:
+          count: 2
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        isKind:
+          of: ConfigMap
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        isKind:
+          of: DaemonSet
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.name
+          value: alloy-profiler
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.serviceAccountName
+          value: alloy-profiler
+      - template: templates/alloy/profile-receiver.yaml
+        hasDocuments:
+          count: 0
+  - it: runs only the profiler with hostPID
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.hostPID
+          value: true
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        notExists:
+          path: spec.template.spec.hostPID
+  - it: runs only the profile receiver with the experimental stability level
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: --stability.level=experimental
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        notContains:
+          path: spec.template.spec.containers[0].args
+          content: --stability.level=experimental
+  - it: sends the profiles of a pod to the Alloy pod on the same node
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 2
+        equal:
+          path: spec.internalTrafficPolicy
+          value: Local
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 2
+        equal:
+          path: spec.ports[0].port
+          value: 4040
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: pyroscope
+            containerPort: 4040
+  - it: uses alloy.profileReceiver.port in the Service, the container, and the config
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profileReceiver.port: 4041
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 2
+        equal:
+          path: spec.ports[0].port
+          value: 4041
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: pyroscope
+            containerPort: 4041
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'listen_port\s+= 4041'
+  - it: renders the ServiceAccount and the ClusterRoleBinding of each enabled workload
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/rbac.yaml
+        hasDocuments:
+          count: 5
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 0
+        isKind:
+          of: ClusterRole
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 0
+        equal:
+          path: metadata.name
+          value: opentelemetry-alloy
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 0
+        equal:
+          path: rules
+          value:
+            - apiGroups:
+                - ""
+              resources:
+                - pods
+              verbs:
+                - get
+                - list
+                - watch
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 1
+        isKind:
+          of: ServiceAccount
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.name
+          value: alloy-profile-receiver
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 2
+        isKind:
+          of: ClusterRoleBinding
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 2
+        equal:
+          path: metadata.name
+          value: opentelemetry-alloy-profile-receiver
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 2
+        equal:
+          path: roleRef.name
+          value: opentelemetry-alloy
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 2
+        equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: alloy-profile-receiver
+              namespace: opentelemetry-collector
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 3
+        equal:
+          path: metadata.name
+          value: alloy-profiler
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 4
+        equal:
+          path: metadata.name
+          value: opentelemetry-alloy-profiler
+  - it: binds the ClusterRole to the profiler alone when the profile receiver is disabled
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/rbac.yaml
+        hasDocuments:
+          count: 3
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.name
+          value: alloy-profiler
+  - it: omits the Secret and the password variable without alloy.pyroscope.basicAuth.username
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/rbac.yaml
+        hasDocuments:
+          count: 5
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 4
+        isKind:
+          of: ClusterRoleBinding
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: PYROSCOPE_BASIC_AUTH_PASSWORD
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: PYROSCOPE_BASIC_AUTH_PASSWORD
+  - it: renders the Secret and the password variable with alloy.pyroscope.basicAuth.username
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+      alloy.pyroscope.basicAuth.username: pyroscope
+      alloy.pyroscope.basicAuth.password: secret
+    asserts:
+      - template: templates/alloy/rbac.yaml
+        hasDocuments:
+          count: 6
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 5
+        isKind:
+          of: Secret
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 5
+        equal:
+          path: metadata.name
+          value: alloy-pyroscope
+      - template: templates/alloy/rbac.yaml
+        documentIndex: 5
+        equal:
+          path: stringData.password
+          value: secret
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PYROSCOPE_BASIC_AUTH_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: alloy-pyroscope
+                key: password
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PYROSCOPE_BASIC_AUTH_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: alloy-pyroscope
+                key: password
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'username = "pyroscope"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'password = sys.env\("PYROSCOPE_BASIC_AUTH_PASSWORD"\)'
+  - it: rejects an enabled profile receiver without alloy.pyroscope.endpoint
+    set:
+      alloy.profileReceiver.enabled: true
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        failedTemplate:
+          errorMessage: alloy.pyroscope.endpoint is required
+  - it: rejects an enabled profiler without alloy.pyroscope.endpoint
+    set:
+      alloy.profiler.enabled: true
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        failedTemplate:
+          errorMessage: alloy.pyroscope.endpoint is required
+  - it: writes the endpoint, the tenant header, and the external labels to the config of each workload
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+      alloy.pyroscope.tenant: tenant-a
+      alloy.externalLabels:
+        deployment.environment.name: test
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'url = "https://pyroscope.example.com"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'url = "https://pyroscope.example.com"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '"X-Scope-OrgID" = "tenant-a"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '"X-Scope-OrgID" = "tenant-a"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'external_labels = \{\n\s+"k8s.cluster.name" = "test-cluster",\n\s+"deployment.environment.name" = "test",'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '"k8s.cluster.name" = "test-cluster"'
+  - it: omits the tenant header and the TLS block by default
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'X-Scope-OrgID'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'insecure_skip_verify'
+  - it: skips the TLS verification when alloy.pyroscope.insecureSkipVerify is true
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+      alloy.pyroscope.insecureSkipVerify: true
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'insecure_skip_verify = true'
+  - it: renders a label rule for each alloy.resourceAnnotations entry
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+      alloy.resourceAnnotations:
+        - deployment.environment.name
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment_name"\]\n\s+target_label\s+= "deployment.environment.name"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment_name"\]\n\s+target_label\s+= "deployment.environment.name"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'labels_to_copy\s+= \[.*"deployment.environment.name"\]'
+  - it: reads the annotation of the old key deployment.environment only when the label deployment.environment.name is empty
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'source_labels = \["deployment.environment.name", "__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment"\]\n\s+separator\s+= ";"\n\s+regex\s+= ";\(\.\+\)"\n\s+target_label\s+=
+            "deployment.environment.name"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'source_labels = \["deployment.environment.name", "__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment"\]\n\s+separator\s+= ";"\n\s+regex\s+= ";\(\.\+\)"\n\s+target_label\s+=
+            "deployment.environment.name"'
+  - it: adds the annotation of the old key deployment.environment as its own label by default
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment"\]\n\s+target_label\s+= "deployment.environment"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_resource_opentelemetry_io_deployment_environment"\]\n\s+target_label\s+= "deployment.environment"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'labels_to_copy\s+= \[.*"deployment.environment","deployment.environment.name"\]'
+  - it: does not read the annotation of the old key when alloy.resourceAnnotations does not contain deployment.environment.name
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+      alloy.resourceAnnotations:
+        - team
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'opentelemetry_io_deployment_environment'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'opentelemetry_io_deployment_environment'
+  - it: uses alloy.profileReceiver.podAddressLabel in three places, with escaped periods in the regexes
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'regex  = "__name__\|__delta__\|__session_id__\|k8s\\\\\.pod\\\\\.ip"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'profiles_match_label = "k8s\.pod\.ip"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'action = "labeldrop"\n\s+regex  = "k8s\\\\\.pod\\\\\.ip"'
+  - it: renders a changed alloy.profileReceiver.podAddressLabel in the three places
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profileReceiver.podAddressLabel: pod_ip
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'regex  = "__name__\|__delta__\|__session_id__\|pod_ip"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'profiles_match_label = "pod_ip"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'action = "labeldrop"\n\s+regex  = "pod_ip"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'k8s.pod.ip'
+  - it: pulls only the fgprof profile in the fgprof block
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'pyroscope.scrape "fgprof" \{\n(.*\n)*?\s+profile.memory \{\n\s+enabled = false\n\s+\}\n\s+profile.process_cpu \{\n\s+enabled = false\n\s+\}\n\s+profile.goroutine \{\n\s+enabled = false\n\s+\}\n\s+profile.block
+            \{\n\s+enabled = false\n\s+\}\n\s+profile.mutex \{\n\s+enabled = false\n\s+\}\n\s+profile.fgprof \{\n\s+enabled = true'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_profiles_grafana_com_fgprof_scrape'
+  - it: pulls the process_cpu profile for the cpu type
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'pyroscope.scrape "cpu" \{\n(.*\n)*?\s+profile.process_cpu \{\n\s+enabled = true'
+  - it: reads the eBPF opt-in annotation in the profiler config
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: '__meta_kubernetes_pod_annotation_profiles_grafana_com_cpu_ebpf_enabled'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'pyroscope.ebpf "pods"'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'java|pyroscope.scrape'
+  - it: loads the eBPF programs lazily and does not read the process context
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'lazy_mode\s+= true'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'obi_process_context_enabled = false'
+  - it: gives the profiler a read-only root filesystem and a writable /tmp
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: tmp
+            mountPath: /tmp
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tmp
+            emptyDir: {}
+  - it: gives the profiler only the eBPF capabilities
+    set:
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          value:
+            - BPF
+            - PERFMON
+            - SYS_PTRACE
+            - SYS_RESOURCE
+            - DAC_READ_SEARCH
+            - SYSLOG
+            - CHECKPOINT_RESTORE
+  - it: keeps the Alloy pods off the Fargate nodes when aws.fargate.enabled is true
+    set:
+      aws.fargate.enabled: true
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions
+          value:
+            - key: eks.amazonaws.com/compute-type
+              operator: NotIn
+              values:
+                - fargate
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions
+          value:
+            - key: eks.amazonaws.com/compute-type
+              operator: NotIn
+              values:
+                - fargate
+  - it: omits the node affinity by default
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        notExists:
+          path: spec.template.spec.affinity
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        notExists:
+          path: spec.template.spec.affinity
+  - it: renders alloy.nodeAffinity in both DaemonSets
+    set:
+      alloy.nodeAffinity:
+        - key: example.com/node-pool
+          operator: NotIn
+          values:
+            - gateway
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms
+          value:
+            - matchExpressions:
+                - key: example.com/node-pool
+                  operator: NotIn
+                  values:
+                    - gateway
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms
+          value:
+            - matchExpressions:
+                - key: example.com/node-pool
+                  operator: NotIn
+                  values:
+                    - gateway
+  - it: renders alloy.nodeAffinity and the Fargate expression in one node selector term
+    set:
+      aws.fargate.enabled: true
+      alloy.nodeAffinity:
+        - key: example.com/node-pool
+          operator: NotIn
+          values:
+            - gateway
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms
+          value:
+            - matchExpressions:
+                - key: eks.amazonaws.com/compute-type
+                  operator: NotIn
+                  values:
+                    - fargate
+                - key: example.com/node-pool
+                  operator: NotIn
+                  values:
+                    - gateway
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms
+          value:
+            - matchExpressions:
+                - key: eks.amazonaws.com/compute-type
+                  operator: NotIn
+                  values:
+                    - fargate
+                - key: example.com/node-pool
+                  operator: NotIn
+                  values:
+                    - gateway
+  - it: replaces a quarter of the pods of each DaemonSet at a time
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentSelector:
+          path: kind
+          value: DaemonSet
+        equal:
+          path: spec.updateStrategy.rollingUpdate.maxUnavailable
+          value: 25%
+      - template: templates/alloy/profiler.yaml
+        documentSelector:
+          path: kind
+          value: DaemonSet
+        equal:
+          path: spec.updateStrategy.rollingUpdate.maxUnavailable
+          value: 25%
+  - it: does not add host.name to the profile of a pod
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentSelector:
+          path: kind
+          value: ConfigMap
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: host\.name
+      - template: templates/alloy/profiler.yaml
+        documentSelector:
+          path: kind
+          value: ConfigMap
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: host\.name
+  - it: drops an init container from the pull targets of each type
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'discovery.relabel "pull_memory" \{\n(.*\n)*?\s+action\s+= "drop"\n\s+source_labels = \["__meta_kubernetes_pod_container_init"\]\n\s+regex\s+= "true"'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'discovery.relabel "pull_fgprof" \{\n(.*\n)*?\s+action\s+= "drop"\n\s+source_labels = \["__meta_kubernetes_pod_container_init"\]\n\s+regex\s+= "true"'
+  - it: takes the version of a pushed profile only from the annotation or the label of the pod
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'discovery.relabel "push" \{\n(.*\n)*?\s+target_label = "service.version"\n\s+replacement\s+= ""'
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'source_labels = \["__meta_kubernetes_pod_annotation_resource_opentelemetry_io_service_version", "__meta_kubernetes_pod_label_app_kubernetes_io_version"\]'
+  - it: keeps only the internal labels and the pod address label of a pushed profile
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: '__\.\+'
+  - it: runs the profile receiver with the RuntimeDefault seccomp profile
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        equal:
+          path: spec.template.spec.containers[0].securityContext.seccompProfile.type
+          value: RuntimeDefault
+  - it: renders with alloy.resourceAnnotations set to null
+    set:
+      alloy.resourceAnnotations:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'deployment.environment.name'
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 0
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'deployment.environment.name'
+  - it: renders without a node affinity when alloy.nodeAffinity is null
+    set:
+      alloy.nodeAffinity:
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        notExists:
+          path: spec.template.spec.affinity
+      - template: templates/alloy/profiler.yaml
+        documentIndex: 1
+        notExists:
+          path: spec.template.spec.affinity
+  - it: renders the Fargate expression when alloy.nodeAffinity is null
+    set:
+      alloy.nodeAffinity:
+      aws.fargate.enabled: true
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentIndex: 1
+        exists:
+          path: spec.template.spec.affinity
+  - it: rejects an alloy.externalLabels key with a dash
+    set:
+      alloy.externalLabels:
+        bad-key: x
+    asserts:
+      - failedTemplate:
+          errorPattern: does not match pattern
+  - it: rejects an alloy.resourceAnnotations item with a slash
+    set:
+      alloy.resourceAnnotations:
+        - a/b
+    asserts:
+      - failedTemplate:
+          errorPattern: does not match pattern
+  - it: rejects an empty alloy.profileReceiver.podAddressLabel
+    set:
+      alloy.profileReceiver.podAddressLabel: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: does not match pattern

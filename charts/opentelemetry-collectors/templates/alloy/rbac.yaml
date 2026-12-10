@@ -1,0 +1,55 @@
+{{- $workloads := list }}
+{{- if .Values.alloy.profileReceiver.enabled }}
+{{- $workloads = append $workloads "alloy-profile-receiver" }}
+{{- end }}
+{{- if .Values.alloy.profiler.enabled }}
+{{- $workloads = append $workloads "alloy-profiler" }}
+{{- end }}
+{{- if $workloads }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "opentelemetry-collectors.fullname" . }}-alloy
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods
+    verbs: ["get", "list", "watch"]
+{{- range $name := $workloads }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" $ "name" $name) | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "opentelemetry-collectors.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" $ "name" $name) | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "opentelemetry-collectors.fullname" $ }}-alloy
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- if .Values.alloy.pyroscope.basicAuth.username }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alloy-pyroscope
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+stringData:
+  password: {{ .Values.alloy.pyroscope.basicAuth.password | quote }}
+{{- end }}
+{{- end }}

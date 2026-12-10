@@ -1,0 +1,92 @@
+{{- if .Values.alloy.profiler.enabled }}
+{{- $v := .Values.alloy.profiler }}
+{{- $name := "alloy-profiler" }}
+{{- $config := include "opentelemetry-collectors.alloy.profiler.config" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" . "name" $name) | nindent 4 }}
+data:
+  config.alloy: |
+    {{- $config | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" . "name" $name) | nindent 4 }}
+  {{- with $v.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  # With the default of one pod at a time, the rollout on a large cluster takes longer
+  # than the Helm timeout.
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 25%
+  selector:
+    matchLabels:
+      {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "opentelemetry-collectors.alloy.checksum" (dict "root" . "config" $config) }}
+    spec:
+      serviceAccountName: {{ $name }}
+      hostPID: true
+      {{- include "opentelemetry-collectors.alloy.podFields" (dict "root" . "workload" $v) | nindent 6 }}
+      containers:
+        - name: alloy
+          image: {{ include "opentelemetry-collectors.alloy.image" . | quote }}
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --storage.path=/var/lib/alloy
+            - --server.http.listen-addr=0.0.0.0:12345
+            - --disable-reporting
+          env:
+            {{- include "opentelemetry-collectors.alloy.env" . | nindent 12 }}
+          ports:
+            - name: http-metrics
+              containerPort: 12345
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http-metrics
+          {{- with $v.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $v.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: storage
+              mountPath: /var/lib/alloy
+            # pyroscope.ebpf writes its symbol cache to /tmp.
+            - name: tmp
+              mountPath: /tmp
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: storage
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: tracefs
+          hostPath:
+            path: /sys/kernel/tracing
+{{- end }}

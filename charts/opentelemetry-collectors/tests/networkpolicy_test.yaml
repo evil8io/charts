@@ -62,6 +62,7 @@ tests:
   - it: adds the cloudwatch collector spec only when aws.cloudwatch is enabled
     set:
       ciliumNetworkPolicy.enabled: true
+      exporter.endpoint: https://gateway.example.com:443
       aws.enabled: true
       aws.cloudwatch.enabled: true
       aws.cloudwatch.region: eu-west-1
@@ -154,3 +155,201 @@ tests:
       - template: templates/networkpolicy.yaml
         hasDocuments:
           count: 1
+  - it: allows the exporter port in the cloudwatch policies when it is not 443
+    set:
+      ciliumNetworkPolicy.enabled: true
+      networkPolicy.enabled: true
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.logGroup: /aws/eks/test/cluster
+      aws.cloudwatch.sources.fargate.logGroup: /aws/eks/test/fargate
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[3].egress[1].toPorts[0].ports
+          value:
+            - port: "443"
+              protocol: TCP
+            - port: "4318"
+              protocol: TCP
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        equal:
+          path: spec.egress[1].ports
+          value:
+            - port: 443
+              protocol: TCP
+            - port: 6443
+              protocol: TCP
+            - port: 4318
+              protocol: TCP
+  - it: allows port 80 when the exporter endpoint is http without a port
+    set:
+      ciliumNetworkPolicy.enabled: true
+      networkPolicy.enabled: true
+      exporter.endpoint: http://gateway.example.com
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.logGroup: /aws/eks/test/cluster
+      aws.cloudwatch.sources.fargate.logGroup: /aws/eks/test/fargate
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[3].egress[1].toPorts[0].ports[1].port
+          value: "80"
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        equal:
+          path: spec.egress[1].ports[2].port
+          value: 80
+  - it: adds no exporter port when the exporter endpoint is https without a port
+    set:
+      ciliumNetworkPolicy.enabled: true
+      networkPolicy.enabled: true
+      exporter.endpoint: https://gateway.example.com
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.logGroup: /aws/eks/test/cluster
+      aws.cloudwatch.sources.fargate.logGroup: /aws/eks/test/fargate
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        lengthEqual:
+          path: specs[3].egress[1].toPorts[0].ports
+          count: 1
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        lengthEqual:
+          path: spec.egress[1].ports
+          count: 2
+  - it: adds no exporter port when the exporter endpoint has port 6443
+    set:
+      networkPolicy.enabled: true
+      exporter.endpoint: https://gateway.example.com:6443
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.logGroup: /aws/eks/test/cluster
+      aws.cloudwatch.sources.fargate.logGroup: /aws/eks/test/fargate
+    asserts:
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        lengthEqual:
+          path: spec.egress[1].ports
+          count: 2
+  - it: adds the Alloy specs to the CiliumNetworkPolicy
+    set:
+      ciliumNetworkPolicy.enabled: true
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[3]
+          value:
+            description: alloy-profile-receiver
+            endpointSelector:
+              matchLabels:
+                app.kubernetes.io/name: alloy-profile-receiver
+            ingress:
+              - fromEntities:
+                  - cluster
+                toPorts:
+                  - ports:
+                      - port: "4040"
+                        protocol: TCP
+            egress:
+              - toEntities:
+                  - all
+            egressDeny:
+              - toCIDR:
+                  - 169.254.169.254/32
+                  - fd00:ec2::254/128
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[4]
+          value:
+            description: alloy-profiler
+            endpointSelector:
+              matchLabels:
+                app.kubernetes.io/name: alloy-profiler
+            egress:
+              - toEntities:
+                  - all
+            egressDeny:
+              - toCIDR:
+                  - 169.254.169.254/32
+                  - fd00:ec2::254/128
+  - it: uses alloy.profileReceiver.port in the ingress rules
+    set:
+      ciliumNetworkPolicy.enabled: true
+      networkPolicy.enabled: true
+      alloy.profileReceiver.enabled: true
+      alloy.profileReceiver.port: 4041
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[3].ingress[0].toPorts[0].ports[0].port
+          value: "4041"
+      - template: templates/networkpolicy.yaml
+        documentIndex: 2
+        equal:
+          path: spec.ingress[0].ports[0].port
+          value: 4041
+  - it: omits the Alloy specs by default
+    set:
+      ciliumNetworkPolicy.enabled: true
+      networkPolicy.enabled: true
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        lengthEqual:
+          path: specs
+          count: 3
+      - template: templates/networkpolicy.yaml
+        hasDocuments:
+          count: 2
+  - it: adds a NetworkPolicy for each Alloy workload
+    set:
+      networkPolicy.enabled: true
+      alloy.profileReceiver.enabled: true
+      alloy.profiler.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/networkpolicy.yaml
+        hasDocuments:
+          count: 4
+      - template: templates/networkpolicy.yaml
+        documentIndex: 2
+        equal:
+          path: spec
+          value:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: alloy-profile-receiver
+            policyTypes:
+              - Ingress
+              - Egress
+            ingress:
+              - from:
+                  - namespaceSelector: {}
+                ports:
+                  - port: 4040
+                    protocol: TCP
+            egress:
+              - {}
+      - template: templates/networkpolicy.yaml
+        documentIndex: 3
+        equal:
+          path: spec
+          value:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: alloy-profiler
+            policyTypes:
+              - Egress
+            egress:
+              - {}

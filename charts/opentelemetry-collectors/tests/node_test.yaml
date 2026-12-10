@@ -153,6 +153,34 @@ tests:
           content:
             action: drop
             regex: fargate
+  - it: keeps only the node of the collector pod in the kubelet scrapes when collectors.node.targetAllocator.enabled is false
+    set:
+      collectors.node.targetAllocator.enabled: false
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[0].relabel_configs
+          content:
+            action: keep
+            source_labels:
+              - __meta_kubernetes_node_name
+            regex: ${env:OTEL_K8S_NODE_NAME}
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[1].relabel_configs
+          content:
+            action: keep
+            source_labels:
+              - __meta_kubernetes_node_name
+            regex: ${env:OTEL_K8S_NODE_NAME}
+  - it: does not filter the kubelet scrapes by node when the target allocator is enabled
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[0].relabel_configs
+          any: true
+          content:
+            action: keep
   - it: detects k8s_api without aws
     asserts:
       - template: templates/node/opentelemetrycollector.yaml

@@ -280,6 +280,8 @@ processors:
     profile_statements:
       - context: resource
         statements:
+          - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
+          - delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
           # Pyroscope stores every resource attribute of a profile as a label.
           - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
 

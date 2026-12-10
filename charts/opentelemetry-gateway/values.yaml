@@ -9,8 +9,8 @@ image:
   repository: otel/opentelemetry-collector-contrib
   tag: ""
 
-# -- Feature gates, comma-separated. The profiles pipeline needs service.profilesSupport.
-featureGates: "service.profilesSupport"
+# -- Feature gates of every collector, comma-separated, next to service.profilesSupport.
+featureGates: ""
 
 # -- Replicas of each collector when autoscaling.keda.enabled is false.
 replicaCount: 3
@@ -71,7 +71,6 @@ endpoints:
 
 selfTelemetry:
   # -- OTLP gRPC endpoint (host:port) for the spans and metrics of the collectors.
-  # An empty value disables the export.
   endpoint: ""
   # -- Sample ratio for the root spans of the collectors.
   tracesSampleRatio: 0.01
@@ -110,12 +109,11 @@ indexedLabels:
   - log.file.path
   - os.type
 
-# -- More resource attributes that the collectors keep on a profile. With the version of
-# a service as a label, you can compare the profiles of two versions.
+# -- More resource attributes that the collectors keep on a profile.
 profileLabels:
   - service.version
 
-# -- Resource attributes that the transform processor deletes from every signal.
+# -- Resource attributes that the transform processor deletes from traces, metrics, and logs.
 # https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
 droppedResourceAttributes:
   - container.image.id
@@ -195,7 +193,7 @@ grpcRoute:
 ciliumNetworkPolicy:
   enabled: false
 
-# -- Two NetworkPolicy objects for a cluster without Cilium. They use networkPolicyPeers.
+# -- NetworkPolicy objects for a cluster without Cilium. They use networkPolicyPeers.
 networkPolicy:
   enabled: false
 
