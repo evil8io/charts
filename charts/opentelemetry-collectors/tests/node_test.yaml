@@ -340,6 +340,29 @@ tests:
               - resource_detection/env
             exporters:
               - otlp_http
+  - it: moves the scrape job aside before k8s_attributes only for the scraped metrics
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.metrics.receivers
+          value:
+            - otlp
+            - otelarrow
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines["metrics/scrape"]
+          value:
+            receivers:
+              - prometheus
+            processors:
+              - transform/scrape_job_aside
+              - k8s_attributes
+              - transform/scrape_job_fallback
+              - resource/node
+              - resource_detection/env
+              - batch
+            exporters:
+              - otlp_http
   - it: merges configOverrides into spec.config
     set:
       collectors.node.configOverrides:

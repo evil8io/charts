@@ -268,6 +268,37 @@ extract:
 {{- end }}
 
 {{/*
+The prometheus receiver sets service.name to the scrape job. k8s_attributes sets service.name only
+when it is missing, so we move the job of a scraped pod aside before k8s_attributes. The series of
+the pod then have the service.name of its logs and traces. We keep the job of a series with another
+instance, for example a series that a job pushed to the Pushgateway.
+*/}}
+{{- define "opentelemetry-collectors.scrapeJobAside" -}}
+error_mode: ignore
+metric_statements:
+  - context: resource
+    conditions:
+      - >-
+        attributes["k8s.pod.uid"] != nil and
+        (attributes["service.instance.id"] == Concat([attributes["server.address"], attributes["server.port"]], ":") or
+        attributes["service.instance.id"] == Concat(["[", attributes["server.address"], "]:", attributes["server.port"]], ""))
+    statements:
+      - set(attributes["prometheus.scrape.job"], attributes["service.name"])
+      - delete_key(attributes, "service.name")
+{{- end }}
+
+{{- define "opentelemetry-collectors.scrapeJobFallback" -}}
+error_mode: ignore
+metric_statements:
+  - context: resource
+    conditions:
+      - attributes["prometheus.scrape.job"] != nil
+    statements:
+      - set(attributes["service.name"], attributes["prometheus.scrape.job"]) where attributes["service.name"] == nil
+      - delete_key(attributes, "prometheus.scrape.job")
+{{- end }}
+
+{{/*
 We add the node attributes only in the node scope, because a collector in another scope
 receives the telemetry of more than one node. We leave out the env detector. It adds the
 pod and the namespace of the collector to the telemetry of a source that is not in a pod.

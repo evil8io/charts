@@ -121,6 +121,24 @@ matches the snapshot with aws and fargate enabled:
           - context: log
             statements:
               - delete_key(log.attributes, "log.file.path")
+      transform/scrape_job_aside:
+        error_mode: ignore
+        metric_statements:
+          - conditions:
+              - attributes["k8s.pod.uid"] != nil and (attributes["service.instance.id"] == Concat([attributes["server.address"], attributes["server.port"]], ":") or attributes["service.instance.id"] == Concat(["[", attributes["server.address"], "]:", attributes["server.port"]], ""))
+            context: resource
+            statements:
+              - set(attributes["prometheus.scrape.job"], attributes["service.name"])
+              - delete_key(attributes, "service.name")
+      transform/scrape_job_fallback:
+        error_mode: ignore
+        metric_statements:
+          - conditions:
+              - attributes["prometheus.scrape.job"] != nil
+            context: resource
+            statements:
+              - set(attributes["service.name"], attributes["prometheus.scrape.job"]) where attributes["service.name"] == nil
+              - delete_key(attributes, "prometheus.scrape.job")
     receivers:
       file_log:
         exclude: []
@@ -290,6 +308,17 @@ matches the snapshot with aws and fargate enabled:
           receivers:
             - otlp
             - otelarrow
+        metrics/scrape:
+          exporters:
+            - otlp_http
+          processors:
+            - transform/scrape_job_aside
+            - k8s_attributes
+            - transform/scrape_job_fallback
+            - resource/node
+            - resource_detection/env
+            - batch
+          receivers:
             - prometheus
         profiles:
           exporters:

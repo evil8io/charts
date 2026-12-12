@@ -78,6 +78,10 @@ processors:
     wait_for_metadata: true
     wait_for_metadata_timeout: 10s
     {{- include "opentelemetry-collectors.k8sAttributes" (dict "daemonset" true "profiles" false) | nindent 4 }}
+  transform/scrape_job_aside:
+    {{- include "opentelemetry-collectors.scrapeJobAside" . | nindent 4 }}
+  transform/scrape_job_fallback:
+    {{- include "opentelemetry-collectors.scrapeJobFallback" . | nindent 4 }}
   resource/node:
     {{- include "opentelemetry-collectors.resourceNode" . | nindent 4 }}
   {{- with $detection }}
@@ -128,9 +132,27 @@ service:
       receivers:
         - otlp
         - otelarrow
-        - prometheus
       processors:
         - k8s_attributes
+        - resource/node
+        {{- if $detection }}
+        - resource_detection/env
+        {{- end }}
+        {{- if $global }}
+        - resource/global
+        {{- end }}
+        - batch
+      exporters:
+        - otlp_http
+    # An SDK can set k8s.pod.uid next to its own service.name. We thus run the scrape job
+    # transforms only in the pipeline of the prometheus receiver.
+    metrics/scrape:
+      receivers:
+        - prometheus
+      processors:
+        - transform/scrape_job_aside
+        - k8s_attributes
+        - transform/scrape_job_fallback
         - resource/node
         {{- if $detection }}
         - resource_detection/env

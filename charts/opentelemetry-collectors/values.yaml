@@ -354,6 +354,9 @@ networkPolicy:
 
 kube-state-metrics:
   fullnameOverride: kube-state-metrics
+  # k8s_attributes reads the service.name of the pod from this annotation, not from the release name.
+  podAnnotations:
+    resource.opentelemetry.io/service.name: kube-state-metrics
   releaseLabel: true
   prometheusScrape: false
   metricLabelsAllowlist:
@@ -374,6 +377,9 @@ kube-state-metrics:
 
 prometheus-node-exporter:
   fullnameOverride: node-exporter
+  # k8s_attributes reads the service.name of the pod from this annotation, not from the release name.
+  podAnnotations:
+    resource.opentelemetry.io/service.name: node-exporter
   releaseLabel: true
   podLabels:
     jobLabel: node-exporter

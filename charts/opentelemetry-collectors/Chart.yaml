@@ -3,8 +3,8 @@ apiVersion: v2
 name: opentelemetry-collectors
 description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of a Kubernetes cluster
 type: application
-version: 0.2.7
-appVersion: "0.166.0"
+version: 0.2.10
+appVersion: "0.167.0"
 dependencies:
   - name: kube-state-metrics
     version: 9.2.0
