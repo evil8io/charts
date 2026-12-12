@@ -3,8 +3,9 @@ apiVersion: v2
 name: drover-policies
 description: Drover multi-tenancy policies
 type: application
-version: 0.20.0
+version: 0.20.2
 kubeVersion: '>=1.30.0-0'
 home: https://github.com/evil8io/drover
+
 sources:
   - https://github.com/evil8io/drover
