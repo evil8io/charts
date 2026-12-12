@@ -3,6 +3,16 @@ entries:
   coredns:
   - apiVersion: v2
     appVersion: 1.14.3
+    created: "2026-12-12T16:23:30.83124326Z"
+    description: CoreDNS as the cluster DNS server, with the kube-dns Service
+    digest: 941ac38965c991237b7a4375be9ffa0c67ac02773ae545341d5f097a19ef115f
+    name: coredns
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/coredns-0.1.6/coredns-0.1.6.tgz
+    version: 0.1.6
+  - apiVersion: v2
+    appVersion: 1.14.3
     created: "2026-11-15T16:13:51.553198231Z"
     description: CoreDNS as the cluster DNS server, with the kube-dns Service
     digest: ee1f9549a472d477588b9a84ccc1e373a61bd499bdc89cd4d6541f7b43cb4083
@@ -893,6 +903,17 @@ entries:
   opentelemetry-gateway:
   - apiVersion: v2
     appVersion: 0.166.0
+    created: "2026-12-12T16:23:31.021839228Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: 8b4348b93f7ce2cb7dd5df2f0d5f143d55e3a691503b8dd3d59b8a100015398d
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.3.10/opentelemetry-gateway-0.3.10.tgz
+    version: 0.3.10
+  - apiVersion: v2
+    appVersion: 0.166.0
     created: "2026-12-12T13:39:04.135823085Z"
     description: OpenTelemetry gateway collectors, one per signal, managed by the
       opentelemetry-operator
@@ -1476,4 +1497,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-12T13:39:04.530901985Z"
+generated: "2026-12-12T16:23:31.021976517Z"
