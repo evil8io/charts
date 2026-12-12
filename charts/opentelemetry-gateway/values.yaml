@@ -143,20 +143,13 @@ noisyUrlAttributes:
 # -- Regular expressions (RE2). The filter drops a GET span when an attribute of
 # noisyUrlAttributes matches one of them.
 noisyUrlPatterns:
-  - '(?i).*is_?ready'
-  - '(?i).*is_?alive'
-  - '(?i)/prometheus(\?.*)?$'
-  - '(?i)/metrics(\?.*)?$'
-  - '(?i).*actuator.*'
-  - '(?i).*internal/health.*'
-  - '(?i).*internal/status.*'
-  - '(?i).*/readyz?'
-  - '(?i).*/healthz?'
-  - '(?i).*/livez?'
-  - '(?i).*/startupz?'
-  - '(?i).*/ping'
-  - '(?i).*/version'
-  - '(?i).*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$'
 
 # -- The span_metrics connector: RED metrics from the spans, exported to Mimir.
 spanMetrics:
