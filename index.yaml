@@ -270,6 +270,19 @@ entries:
     version: 0.18.0
   drover-policies:
   - apiVersion: v2
+    created: "2026-12-12T18:00:23.304917349Z"
+    description: Drover multi-tenancy policies
+    digest: 58f93290aa5b155610a3ec580220adc9087271f1b1c650d9209439f0fb2da360
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover-policies
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-policies-0.21.0/drover-policies-0.21.0.tgz
+    version: 0.21.0
+  - apiVersion: v2
     created: "2026-12-12T10:09:13.673913336Z"
     description: Drover multi-tenancy policies
     digest: 1cc975418e5394f2078585d97099c7e04ddb98db5cf22f3a3b9e946df67112fb
@@ -1497,4 +1510,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-12T16:23:31.021976517Z"
+generated: "2026-12-12T18:00:23.305071211Z"
