@@ -520,6 +520,17 @@ entries:
   node-local-dns:
   - apiVersion: v2
     appVersion: 1.26.8
+    created: "2026-12-12T19:05:31.278345475Z"
+    description: NodeLocal DNSCache on each Linux node, for Cilium local redirect
+      mode
+    digest: c34d3e0eb4bc0264071b4003da467a415c478f81967ec36fc4a4acc80f0ab47d
+    name: node-local-dns
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-local-dns-0.2.3/node-local-dns-0.2.3.tgz
+    version: 0.2.3
+  - apiVersion: v2
+    appVersion: 1.26.8
     created: "2026-12-12T13:39:03.478147702Z"
     description: NodeLocal DNSCache on each node, for traffic that a Cilium local
       redirect policy sends to it
@@ -1026,6 +1037,16 @@ entries:
     version: 0.1.0
   opentelemetry-syslog-collector:
   - apiVersion: v2
+    created: "2026-12-12T19:05:31.565930775Z"
+    description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
+      by the opentelemetry-operator
+    digest: bfc0137e5cf1cff4ce78d4b2e7e50dbd413b2648ad79531391b3386b0fbe3d37
+    name: opentelemetry-syslog-collector
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-syslog-collector-0.5.37/opentelemetry-syslog-collector-0.5.37.tgz
+    version: 0.5.37
+  - apiVersion: v2
     created: "2026-12-12T13:39:04.351000241Z"
     description: Syslog collector using syslog-ng and OpenTelemetry Collector, managed
       by the opentelemetry-operator
@@ -1510,4 +1531,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-12T18:00:23.305071211Z"
+generated: "2026-12-12T19:05:31.566288398Z"
