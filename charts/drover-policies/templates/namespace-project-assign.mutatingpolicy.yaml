@@ -3,7 +3,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
-  name: drover.namespace-project-required
+  name: drover.namespace-project-assign
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:

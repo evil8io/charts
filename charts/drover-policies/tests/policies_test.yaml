@@ -2,7 +2,7 @@
 suite: policies
 
 templates:
-  - templates/namespace-project-required.mutatingpolicy.yaml
+  - templates/namespace-project-assign.mutatingpolicy.yaml
   - templates/namespace-project-required.validatingpolicy.yaml
   - templates/namespace-quotas.generatingpolicy.yaml
   - templates/namespace-synced-metadata-protected.validatingpolicy.yaml
@@ -11,8 +11,8 @@ templates:
   - templates/namespace-platform-name-deny.validatingpolicy.yaml
   - templates/route-hostname-unique.validatingpolicy.yaml
   - templates/listenerset-hostname-unique.validatingpolicy.yaml
-  - templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
-  - templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+  - templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
+  - templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
   - templates/generated-objects-protected.validatingadmissionpolicy.yaml
   - templates/generated-objects-protected.validatingadmissionpolicybinding.yaml
   - templates/managed-metadata-protected.validatingadmissionpolicy.yaml
@@ -28,10 +28,10 @@ release:
 tests:
   - it: names every policy with the drover prefix
     asserts:
-      - template: templates/namespace-project-required.mutatingpolicy.yaml
+      - template: templates/namespace-project-assign.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.namespace-project-required
+          value: drover.namespace-project-assign
       - template: templates/namespace-project-required.validatingpolicy.yaml
         equal:
           path: metadata.name
@@ -60,14 +60,14 @@ tests:
         equal:
           path: metadata.name
           value: drover.listenerset-hostname-unique
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.prometheus-monitor-namespaceselector
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+          value: drover.prometheus-monitor-namespaceselector-scope
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         equal:
           path: metadata.name
-          value: drover.prometheus-monitor-namespaceselector-existing
+          value: drover.prometheus-monitor-namespaceselector-scope-existing
       - template: templates/generated-objects-protected.validatingadmissionpolicy.yaml
         equal:
           path: metadata.name
@@ -93,7 +93,7 @@ tests:
           path: spec.policyName
           value: drover.managed-rolebindings-protected
   - it: reads the prefixed context entries
-    template: templates/namespace-project-required.mutatingpolicy.yaml
+    template: templates/namespace-project-assign.mutatingpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[0].expression
@@ -200,23 +200,28 @@ tests:
       - template: templates/route-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
-          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
+          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\]
+            : ""\)$'
       - template: templates/listenerset-hostname-unique.validatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
-          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\]
+            : ""\)$'
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
-          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+          pattern: '^\(has\(namespaceObject\.metadata\.annotations\) && "field\.cattle\.io/projectId" in namespaceObject\.metadata\.annotations \? namespaceObject\.metadata\.annotations\["field\.cattle\.io/projectId"\]
+            : ""\)$'
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
-          pattern: '^\(has\(request\.object\.metadata\.annotations\) && "field\.cattle\.io/projectId" in request\.object\.metadata\.annotations \? request\.object\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
+          pattern: '^\(has\(request\.object\.metadata\.annotations\) && "field\.cattle\.io/projectId" in request\.object\.metadata\.annotations \? request\.object\.metadata\.annotations\["field\.cattle\.io/projectId"\]
+            : ""\)$'
       - template: templates/namespace-quotas.generatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "projectAnnotation")].expression
-          pattern: '^\(has\(variables\.trigger\.metadata\.annotations\) && "field\.cattle\.io/projectId" in variables\.trigger\.metadata\.annotations \? variables\.trigger\.metadata\.annotations\["field\.cattle\.io/projectId"\] : ""\)$'
+          pattern: '^\(has\(variables\.trigger\.metadata\.annotations\) && "field\.cattle\.io/projectId" in variables\.trigger\.metadata\.annotations \? variables\.trigger\.metadata\.annotations\["field\.cattle\.io/projectId"\]
+            : ""\)$'
       - template: templates/route-hostname-unique.validatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
@@ -225,11 +230,11 @@ tests:
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "projectId")].expression
           value: '(variables.clusterId != "" && variables.projectAnnotation.startsWith(variables.clusterId + ":") ? variables.projectAnnotation.substring(variables.clusterId.size() + 1) : "")'
@@ -245,11 +250,11 @@ tests:
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "clusterIds")].expression
           pattern: 'ns\.metadata\.name == "kube-system"\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\) && "field\.cattle\.io/projectId" in ns\.metadata\.annotations'
@@ -275,18 +280,21 @@ tests:
           pattern: labels
   - it: reads the System and the Default project from the annotations of kube-system and default
     asserts:
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "excludedProjectIds")].expression
-          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId
+            \+ ":"\)'
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "excludedProjectIds")].expression
-          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
+          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId
+            \+ ":"\)'
       - template: templates/namespace-quotas.generatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "excludedProjectIds")].expression
-          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId \+ ":"\)'
+          pattern: 'ns\.metadata\.name in \["kube-system", "default"\]\)\s+\.map\(ns, \(has\(ns\.metadata\.annotations\).*\)\s+\.map\(a, \(variables\.clusterId != "" && a\.startsWith\(variables\.clusterId
+            \+ ":"\)'
   - it: denies a route or a listener set in a namespace without a trusted project
     asserts:
       - template: templates/route-hostname-unique.validatingpolicy.yaml
@@ -397,8 +405,8 @@ tests:
       - matchRegex:
           path: spec.variables[?(@.name == "resources")].expression
           pattern: '^\(!variables\.governed \|\| variables\.terminating\) \? \[\] : \['
-  - it: skips a terminating monitor in prometheus-monitor-namespaceselector-existing
-    template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+  - it: skips a terminating monitor in prometheus-monitor-namespaceselector-scope-existing
+    template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
     asserts:
       - contains:
           path: spec.targetMatchConditions
@@ -407,11 +415,11 @@ tests:
             expression: '!has(object.metadata.deletionTimestamp)'
   - it: restricts the monitors and generates the quota in a namespace without a trusted project
     asserts:
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         matchRegex:
           path: spec.variables[?(@.name == "restricted")].expression
           pattern: ': variables\.excludedProjectsKnown && variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         equal:
           path: spec.variables[?(@.name == "restricted")].expression
           value: variables.excludedProjectsKnown && variables.hasProject && !(variables.projectId in variables.excludedProjectIds)
@@ -420,24 +428,27 @@ tests:
           path: spec.variables[?(@.name == "governed")].expression
           pattern: ': variables\.hasProject && !\(variables\.projectId in variables\.excludedProjectIds\)$'
   - it: fails a monitor write in a project namespace while the System or the Default project is not known
-    template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+    template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
     asserts:
       - equal:
           path: spec.failurePolicy
           value: Fail
       - matchRegex:
           path: spec.variables[?(@.name == "restricted")].expression
-          pattern: '^variables\.projectAnnotation != "" && !variables\.excludedProjectsKnown \? \{\}\["The System project and the Default project of this cluster are not known yet\. Try again in a minute\."\] : '
+          pattern: '^variables\.projectAnnotation != "" && !variables\.excludedProjectsKnown \? \{\}\["The System project and the Default project of this cluster are not known yet\. Try again in a minute\."\]
+            : '
   - it: matches a namespace by its project annotation, not by its label
     asserts:
       - template: templates/namespace-quotas.generatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
-          value: 'request.operation == "UPDATE" || (has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") != ""'
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+          value: 'request.operation == "UPDATE" || (has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"]
+            : "") != ""'
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
-          value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") != (has(oldObject.metadata.annotations) && "field.cattle.io/projectId" in oldObject.metadata.annotations ? oldObject.metadata.annotations["field.cattle.io/projectId"] : "")'
+          value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") != (has(oldObject.metadata.annotations)
+            && "field.cattle.io/projectId" in oldObject.metadata.annotations ? oldObject.metadata.annotations["field.cattle.io/projectId"] : "")'
   - it: protects the keys in the two record annotations of the sync, on update only
     template: templates/namespace-synced-metadata-protected.validatingpolicy.yaml
     asserts:
@@ -579,7 +590,7 @@ tests:
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
-      - template: templates/namespace-project-required.mutatingpolicy.yaml
+      - template: templates/namespace-project-assign.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[0].expression
           value: '(has(object.metadata.annotations) && "field.cattle.io/projectId" in object.metadata.annotations ? object.metadata.annotations["field.cattle.io/projectId"] : "") == ""'
@@ -706,7 +717,7 @@ tests:
     set:
       policies.route-hostname-unique.enabled: false
       policies.listenerset-hostname-unique.enabled: false
-      policies.prometheus-monitor-namespaceselector.enabled: false
+      policies.prometheus-monitor-namespaceselector-scope.enabled: false
       policies.namespace-quotas.enabled: false
       policies.namespace-synced-metadata-protected.enabled: false
       policies.namespace-project-removal-deny.enabled: false
@@ -744,13 +755,13 @@ tests:
       - template: templates/generated-objects-protected.validatingadmissionpolicybinding.yaml
         hasDocuments:
           count: 0
-      - template: templates/prometheus-monitor-namespaceselector.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope.mutatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         hasDocuments:
           count: 0
-      - template: templates/namespace-project-required.mutatingpolicy.yaml
+      - template: templates/namespace-project-assign.mutatingpolicy.yaml
         hasDocuments:
           count: 1
   - it: skips an update with an old resourceVersion in the mutate-existing triggers
@@ -758,7 +769,7 @@ tests:
       policies.namespace-platform-metadata.labels:
         platform.tier: system
     asserts:
-      - template: templates/prometheus-monitor-namespaceselector-existing.mutatingpolicy.yaml
+      - template: templates/prometheus-monitor-namespaceselector-scope-existing.mutatingpolicy.yaml
         equal:
           path: spec.matchConditions[?(@.name == "resource-version-current")].expression
           value: 'oldObject == null || !has(oldObject.metadata) || !has(object.metadata.resourceVersion) || object.metadata.resourceVersion == "" || object.metadata.resourceVersion == oldObject.metadata.resourceVersion'

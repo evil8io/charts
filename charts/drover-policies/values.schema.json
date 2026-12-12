@@ -294,7 +294,7 @@
           ],
           "type": "object"
         },
-        "prometheus-monitor-namespaceselector": {
+        "prometheus-monitor-namespaceselector-scope": {
           "$ref": "#/definitions/policy"
         },
         "reserved-project-accounts-deny": {
@@ -317,7 +317,7 @@
         "namespace-reserved-labels-protected",
         "namespace-synced-metadata-protected",
         "project-sync-writes-managed-only",
-        "prometheus-monitor-namespaceselector",
+        "prometheus-monitor-namespaceselector-scope",
         "reserved-project-accounts-deny",
         "route-hostname-unique"
       ],

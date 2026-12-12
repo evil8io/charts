@@ -15,7 +15,7 @@ the tenants.
 
 | Policy | Kind | Rule |
 |---|---|---|
-| `drover.namespace-project-required` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
+| `drover.namespace-project-assign`, `drover.namespace-project-required` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
 | `drover.namespace-quotas.<revision>` | GeneratingPolicy | Kyverno generates a ResourceQuota and a LimitRange in every namespace of a tenant. |
 | `drover.namespace-synced-metadata-protected` | ValidatingPolicy | A tenant cannot change the labels and the annotations that the drover project sync copies from a project to its namespaces. |
 | `drover.namespace-platform-metadata` | MutatingPolicy | Kyverno sets the platform labels and annotations on every platform namespace. |
@@ -24,7 +24,7 @@ the tenants.
 | `drover.namespace-reserved-labels-protected` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a namespace label in `policies.namespace-reserved-labels-protected.keys`. |
 | `drover.route-hostname-unique` | ValidatingPolicy | A route of a tenant needs a hostname when the route has a Gateway parent. A tenant cannot use a wildcard hostname or a hostname of another project on such a route. |
 | `drover.listenerset-hostname-unique` | ValidatingPolicy | Every listener of a ListenerSet of a tenant must have a hostname. A tenant cannot use a hostname of a ListenerSet of another project. |
-| `drover.prometheus-monitor-namespaceselector`, `drover.prometheus-monitor-namespaceselector-existing` | MutatingPolicy | Kyverno sets the namespace selector of a PodMonitor or a ServiceMonitor of a tenant to its own namespace. |
+| `drover.prometheus-monitor-namespaceselector-scope`, `drover.prometheus-monitor-namespaceselector-scope-existing` | MutatingPolicy | Kyverno sets the namespace selector of a PodMonitor or a ServiceMonitor of a tenant to its own namespace. |
 | `drover.generated-objects-protected` | ValidatingAdmissionPolicy | A tenant cannot change or delete an object that Kyverno generated. |
 | `drover.managed-metadata-protected` | ValidatingAdmissionPolicy | A tenant cannot set, change, or remove a label or an annotation under `managedPrefix`. |
 | `drover.managed-rolebindings-protected` | ValidatingAdmissionPolicy | A tenant cannot change or delete a RoleBinding that the drover project sync created. |
