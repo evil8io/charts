@@ -108,7 +108,7 @@ aws:
             - GeoLite2-Country
           image:
             repository: curlimages/curl
-            tag: "8.23.0"
+            tag: "8.24.0"
     # -- Other log groups, one entry per key. An entry contains either a name, or a prefix or a
     # pattern. An entry with a prefix or a pattern can also contain a limit. The pattern is a
     # case-sensitive substring. Set streams.names or streams.prefixes to filter the log streams.
@@ -243,7 +243,7 @@ alloy:
   # -- Image of the two Alloy DaemonSets.
   image:
     repository: grafana/alloy
-    tag: v1.22.0
+    tag: v1.22.1
   pyroscope:
     # -- URL of Pyroscope, for example https://pyroscope.example.com.
     endpoint: ""

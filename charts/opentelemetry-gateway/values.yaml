@@ -212,7 +212,7 @@ networkPolicyPeers:
 readinessHook:
   image:
     repository: dtzar/helm-kubectl
-    tag: "4.3.2"
+    tag: "4.3.3"
   # -- Timeout of each kubectl wait and kubectl rollout status call.
   timeout: 4m
   resources:
