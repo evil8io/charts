@@ -13,7 +13,6 @@ spec:
       - {{ .Release.Namespace }}
   podMetricsEndpoints:
     - port: metrics
-    - port: nld-metrics
   sampleLimit: 1000
   selector:
     matchLabels:
