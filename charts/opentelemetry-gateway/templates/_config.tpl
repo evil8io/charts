@@ -140,6 +140,7 @@ connectors:
       enabled: false
     exemplars:
       enabled: true
+      max_per_data_point: 1
     dimensions:
       {{- range uniq (concat (sortAlpha (concat $resourceDimensions $spanDimensions)) .Values.spanMetrics.extraDimensions) }}
       - name: {{ . | quote }}
