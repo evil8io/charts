@@ -1514,6 +1514,16 @@ entries:
   simple-hook:
   - apiVersion: v2
     appVersion: 1.1.1
+    created: "2026-12-13T22:37:24.892765127Z"
+    description: Run a single helm-hook
+    digest: 00a2b63493ca288dd82459fd748ce57f58d16a94a83db82b984659ddad13e3c9
+    name: simple-hook
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.6/simple-hook-1.1.6.tgz
+    version: 1.1.6
+  - apiVersion: v2
+    appVersion: 1.1.1
     created: "2026-11-15T16:13:53.102845273Z"
     description: Run a single helm-hook
     digest: e850a325cbeda53abe537804fdb511a1569fbe4cc29fa33a887fe8d3ba5168a6
@@ -1562,4 +1572,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-13T10:33:23.921666274Z"
+generated: "2026-12-13T22:37:24.89296288Z"
