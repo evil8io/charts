@@ -128,9 +128,6 @@ droppedResourceAttributes:
   - process.executable.path
   - process.parent_pid
   - process.pid
-  - process.runtime.description
-  - process.runtime.name
-  - process.runtime.version
 
 # -- Span attributes that the filter/drop_noisy_trace_urls processor compares with noisyUrlPatterns.
 noisyUrlAttributes:

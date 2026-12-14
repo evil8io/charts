@@ -221,18 +221,10 @@ processors:
               "(.+)-[^-]+$",
               "$1"
             )
-      - context: log
-        statements:
-          # klog header: E0811 09:47:32.123456 1 file.go:332] msg
-          - set(log.cache, ExtractPatterns(log.body, "^(?P<klogsev>[IWEF])[0-9]{4} "))
-          - set(log.severity_text, "info") where log.cache["klogsev"] == "I"
-          - set(log.severity_text, "warn") where log.cache["klogsev"] == "W"
-          - set(log.severity_text, "error") where log.cache["klogsev"] == "E"
-          - set(log.severity_text, "fatal") where log.cache["klogsev"] == "F"
-          - set(log.severity_number, SEVERITY_NUMBER_INFO) where log.cache["klogsev"] == "I"
-          - set(log.severity_number, SEVERITY_NUMBER_WARN) where log.cache["klogsev"] == "W"
-          - set(log.severity_number, SEVERITY_NUMBER_ERROR) where log.cache["klogsev"] == "E"
-          - set(log.severity_number, SEVERITY_NUMBER_FATAL) where log.cache["klogsev"] == "F"
+  {{- end }}
+  {{- if or $v.sources.controlPlane.enabled $v.sources.fargate.enabled }}
+  transform/log_severity:
+    {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
   {{- end }}
   {{- if $v.sources.cloudfront.enabled }}
   transform/cloudfront_attributes:
@@ -321,6 +313,7 @@ service:
         - memory_limiter
         - transform/common_attributes
         - transform/controlplane_attributes
+        - transform/log_severity
         - batch
         - groupbyattrs
       exporters:
@@ -334,6 +327,7 @@ service:
         - memory_limiter
         - transform/common_attributes
         - transform/fargate_attributes
+        - transform/log_severity
         - batch
         - groupbyattrs
         - k8s_attributes

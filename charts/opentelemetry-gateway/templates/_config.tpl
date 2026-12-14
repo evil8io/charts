@@ -137,7 +137,9 @@ connectors:
     metrics_expiration: 5m
     resource_metrics_cache_size: 20000
     events:
-      enabled: false
+      enabled: true
+      dimensions:
+        - name: exception.type
     exemplars:
       enabled: true
       max_per_data_point: 1
@@ -242,6 +244,7 @@ processors:
           - set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
           - set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
           - delete_key(span.attributes, "server.address") where span.cache["address"] != nil
+          - set(span.attributes["db.operation.name"], ConvertCase(ExtractPatterns(span.attributes["db.query.text"], "^\\s*(?P<operation>[A-Za-z]+)")["operation"], "upper")) where span.attributes["db.operation.name"] == nil and IsMatch(span.attributes["db.query.text"], "^\\s*[A-Za-z]")
           # Replaces a high-cardinality span.name.
           # https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md#set_semconv_span_name
           - set_semconv_span_name("1.43.0")
@@ -285,6 +288,9 @@ processors:
           - delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
           # Pyroscope stores every resource attribute of a profile as a label.
           - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
+
+  transform/log_severity:
+    {{- include "opentelemetry-gateway.logSeverity" . | nindent 4 }}
 
   transform/loki:
     error_mode: ignore
@@ -408,6 +414,7 @@ service:
       processors:
         - memory_limiter
         - transform
+        - transform/log_severity
         - batch
         - groupbyattrs/loki
       exporters:
@@ -422,6 +429,7 @@ service:
       processors:
         - memory_limiter
         - transform
+        - transform/log_severity
         - batch
         - groupbyattrs/loki
         - transform/loki

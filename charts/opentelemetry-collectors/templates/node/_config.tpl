@@ -41,6 +41,47 @@ receivers:
       - type: container
         id: container-parser
         max_log_size: 102400
+      - type: add
+        id: log-source
+        field: attributes["log.source"]
+        value: EXPR(attributes["log.file.path"] + "/" + attributes["log.iostream"])
+      - type: recombine
+        id: stack-trace-lines
+        combine_field: body
+        source_identifier: attributes["log.source"]
+        is_first_entry: >-
+          body matches "^[^\\s]" and not (body matches
+          "^(Caused by: |Traceback \\(most recent call last\\):|During handling of the above exception|The above exception was the direct cause|\\[signal |goroutine \\d+ \\[|created by |[\\w./*()-]+\\(.*\\)$)")
+        combine_with: "\n"
+        max_log_size: 102400
+        force_flush_period: 1s
+      - type: recombine
+        id: python-exception-line
+        combine_field: body
+        source_identifier: attributes["log.source"]
+        is_last_entry: 'not (body matches "Traceback \\(most recent call last\\):\\n")'
+        combine_with: "\n"
+        max_log_size: 102400
+        force_flush_period: 2s
+      - type: recombine
+        id: jul-header-line
+        combine_field: body
+        source_identifier: attributes["log.source"]
+        is_last_entry: 'not (body matches "^[A-Z][a-z]{2} \\d{1,2}, \\d{4} \\d{1,2}:\\d{2}:\\d{2} [AP]M [^\\n]+$")'
+        combine_with: "\n"
+        max_log_size: 102400
+        force_flush_period: 2s
+      - type: recombine
+        id: exception-block
+        combine_field: body
+        source_identifier: attributes["log.source"]
+        is_first_entry: 'not (body matches "^(?:[A-Za-z_$][\\w$]*\\.)+[A-Z][\\w$]*(?:Exception|Error|Throwable)(?::[^\\n]*)?\\n\\s+at ")'
+        combine_with: "\n"
+        max_log_size: 102400
+        force_flush_period: 2s
+      - type: remove
+        id: log-source-remove
+        field: attributes["log.source"]
   {{- end }}
   prometheus:
     config:
@@ -98,6 +139,8 @@ processors:
       - context: log
         statements:
           - delete_key(log.attributes, "log.file.path")
+  transform/log_severity:
+    {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
 
 service:
   extensions:
@@ -125,6 +168,7 @@ service:
         - resource/global
         {{- end }}
         - transform/delete_attributes
+        - transform/log_severity
         - batch
       exporters:
         - otlp_http

@@ -249,6 +249,10 @@ openbao:
   server:
     updateStrategyType: RollingUpdate
     configAnnotation: true
+    # Without this annotation, the telemetry of OpenBao gets the service name of the release, from
+    # the label app.kubernetes.io/instance.
+    annotations:
+      resource.opentelemetry.io/service.name: openbao
     resources:
       requests:
         cpu: 50m
