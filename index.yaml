@@ -33,6 +33,25 @@ entries:
     version: 0.1.0
   drover:
   - apiVersion: v2
+    appVersion: 0.32.1
+    created: "2026-12-14T10:09:58.799477957Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.8
+    description: Tenancy extensions for Rancher
+    digest: 625cc1f76ffbbf12f01b035bdf3507bf93b5f79cfee85f13db7ae4c7f00b8574
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.4/drover-0.39.4.tgz
+    version: 0.39.4
+  - apiVersion: v2
     appVersion: 0.32.0
     created: "2026-12-12T13:39:03.100859128Z"
     dependencies:
@@ -626,6 +645,26 @@ entries:
   opentelemetry-collectors:
   - apiVersion: v2
     appVersion: 0.167.0
+    created: "2026-12-14T10:09:59.023420154Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.2.0
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.0
+    description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of
+      a Kubernetes cluster
+    digest: fdb0464d7dffdfcb6f456fa0263089eeb20d7749eaa62973546e4e70c5151cf3
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.2.14/opentelemetry-collectors-0.2.14.tgz
+    version: 0.2.14
+  - apiVersion: v2
+    appVersion: 0.167.0
     created: "2026-12-12T21:15:14.651929705Z"
     dependencies:
     - condition: kubeStateMetrics.enabled
@@ -945,6 +984,17 @@ entries:
     - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.1.24/opentelemetry-collectors-0.1.24.tgz
     version: 0.1.24
   opentelemetry-gateway:
+  - apiVersion: v2
+    appVersion: 0.166.0
+    created: "2026-12-14T10:09:59.250978932Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: db6a98099a53426f421554cba1b3e4e588ff3370b876542194975132aba64228
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.3.19/opentelemetry-gateway-0.3.19.tgz
+    version: 0.3.19
   - apiVersion: v2
     appVersion: 0.166.0
     created: "2026-12-13T10:33:23.921333112Z"
@@ -1572,4 +1622,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-13T22:37:24.89296288Z"
+generated: "2026-12-14T10:09:59.251266383Z"
