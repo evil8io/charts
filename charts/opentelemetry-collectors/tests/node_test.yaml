@@ -363,6 +363,21 @@ tests:
               - batch
             exporters:
               - otlp_http
+  - it: drops a GET span with a noisy URL before the other trace processors
+    set:
+      collectors.node.traces.noisyUrlAttributes:
+        - url.path
+      collectors.node.traces.noisyUrlPatterns:
+        - ^/healthz$
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.traces.processors[0]
+          value: filter/drop_noisy_trace_urls
+      - template: templates/node/opentelemetrycollector.yaml
+        matchRegex:
+          path: spec.config.processors["filter/drop_noisy_trace_urls"].traces.span[1]
+          pattern: 'IsMatch\(span\.attributes\["url\.path"\], "\^/healthz\$"\)'
   - it: merges configOverrides into spec.config
     set:
       collectors.node.configOverrides:

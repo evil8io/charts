@@ -150,6 +150,25 @@ collectors:
     # -- The container logs of the node, from /var/log/pods.
     logs:
       enabled: true
+    # -- The spans that the node collector receives.
+    traces:
+      # -- Span attributes that the filter/drop_noisy_trace_urls processor compares with noisyUrlPatterns.
+      noisyUrlAttributes:
+        - http.route
+        - http.target
+        - url.path
+        - http.url
+        - url.full
+      # -- Regular expressions (RE2). The filter drops a GET span when an attribute of
+      # noisyUrlAttributes matches one of them.
+      noisyUrlPatterns:
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$'
     kubelet:
       enabled: true
     cadvisor:

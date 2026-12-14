@@ -646,6 +646,24 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "traces": {
+              "additionalProperties": false,
+              "properties": {
+                "noisyUrlAttributes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "noisyUrlPatterns": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"

@@ -139,6 +139,20 @@ processors:
       - context: log
         statements:
           - delete_key(log.attributes, "log.file.path")
+  filter/drop_noisy_trace_urls:
+    error_mode: ignore
+    traces:
+      span:
+        - IsMatch(span.name, "graphql.resolve .+\\.\\d.+")
+        - |
+          (span.attributes["http.method"] == "GET" or span.attributes["http.request.method"] == "GET") and (
+            false
+            {{ range $pattern := $v.traces.noisyUrlPatterns }}
+            {{ range $attr := $v.traces.noisyUrlAttributes }}
+            or IsMatch(span.attributes["{{ $attr }}"], "{{ $pattern | replace "\\" "\\\\" | replace "\"" "\\\"" }}")
+            {{ end }}
+            {{ end }}
+          )
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
 
@@ -227,6 +241,7 @@ service:
         - otlp
         - otelarrow
       processors:
+        - filter/drop_noisy_trace_urls
         - k8s_attributes
         - resource/node
         {{- if $detection }}

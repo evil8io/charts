@@ -171,6 +171,8 @@ For a cluster without Cilium, set `networkPolicy.enabled` to true. Helm then cre
 | `alloy.profileReceiver.port` | `4040` | Port of the Service and of the pods for the Pyroscope SDKs. |
 | `alloy.profileReceiver.podAddressLabel` | `k8s.pod.ip` | Label of a pushed profile that contains the IP address of its pod. A name starts with a letter or `_` and contains only letters, digits, `_`, and `.`. |
 | `alloy.profiler.enabled` | `false` | When it is true, Helm installs the profiler. |
+| `collectors.node.traces.noisyUrlAttributes` | see values.yaml | Span attributes that the node collector compares with `collectors.node.traces.noisyUrlPatterns`. |
+| `collectors.node.traces.noisyUrlPatterns` | see values.yaml | RE2 regular expressions. The node collector drops a GET span when one of its URL attributes matches a pattern. Examples are the spans of health checks and static files. |
 | `collectors.node.fileStorage.maxSize` | `1073741824` | Maximum size of each storage file on the root volume of the node, in bytes. |
 | `collectors.cluster.scrapes.apiserver.metricAllowlist` | `""` | A regex of the kube-apiserver metric names that the cluster collector keeps. With an empty value, the collector keeps every metric. |
 | `collectors.cluster.targetAllocator.allowNamespaces` | `[]` | Other namespaces with ServiceMonitor, PodMonitor, Probe, and ScrapeConfig objects for the cluster collector. The release namespace is always included. |
