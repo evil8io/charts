@@ -108,3 +108,153 @@ log_statements:
       - set(log.severity_number, SEVERITY_NUMBER_ERROR3) where IsMatch(log.cache["level"], "(?i)^alert$")
       - set(log.severity_number, SEVERITY_NUMBER_FATAL) where IsMatch(log.cache["level"], "(?i)^(f|fatal|fata|ftl|panic|pani|pnc|emerg|emergency|60)$")
 {{- end }}
+
+{{- define "opentelemetry-gateway.resourceStatements" -}}
+{{- if ne .signal "profiles" }}
+{{- range .root.Values.droppedResourceAttributes }}
+- delete_key(resource.attributes, {{ . | quote }})
+{{- end }}
+{{- end }}
+- set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
+- set(resource.attributes["telemetry.distro.version"], resource.attributes["telemetry.auto.version"]) where resource.attributes["telemetry.distro.version"] == nil and resource.attributes["telemetry.auto.version"] != nil
+- set(resource.attributes["container.runtime.name"], resource.attributes["container.runtime"]) where resource.attributes["container.runtime.name"] == nil and resource.attributes["container.runtime"] != nil
+{{- if has .signal (list "logs" "profiles") }}
+- delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
+{{- end }}
+{{- end }}
+
+{{- define "opentelemetry-gateway.spanStatements" -}}
+- set(span.attributes["http.request.method"], span.attributes["http.method"]) where span.attributes["http.request.method"] == nil and span.attributes["http.method"] != nil
+- set(span.attributes["http.response.status_code"], Int(span.attributes["http.status_code"])) where span.attributes["http.response.status_code"] == nil and span.attributes["http.status_code"] != nil
+- set(span.attributes["rpc.grpc.status_code"], Int(span.attributes["grpc.status_code"])) where span.attributes["rpc.grpc.status_code"] == nil and span.attributes["grpc.status_code"] != nil
+- set(span.attributes["rpc.system.name"], span.attributes["rpc.system"]) where span.attributes["rpc.system.name"] == nil and span.attributes["rpc.system"] != nil
+- set(span.attributes["rpc.status_code"], span.attributes["rpc.response.status_code"]) where span.attributes["rpc.status_code"] == nil and span.attributes["rpc.response.status_code"] != nil
+- set(span.attributes["rpc.status_code"], "OK") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 0
+- set(span.attributes["rpc.status_code"], "CANCELLED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 1
+- set(span.attributes["rpc.status_code"], "UNKNOWN") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 2
+- set(span.attributes["rpc.status_code"], "INVALID_ARGUMENT") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 3
+- set(span.attributes["rpc.status_code"], "DEADLINE_EXCEEDED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 4
+- set(span.attributes["rpc.status_code"], "NOT_FOUND") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 5
+- set(span.attributes["rpc.status_code"], "ALREADY_EXISTS") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 6
+- set(span.attributes["rpc.status_code"], "PERMISSION_DENIED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 7
+- set(span.attributes["rpc.status_code"], "RESOURCE_EXHAUSTED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 8
+- set(span.attributes["rpc.status_code"], "FAILED_PRECONDITION") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 9
+- set(span.attributes["rpc.status_code"], "ABORTED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 10
+- set(span.attributes["rpc.status_code"], "OUT_OF_RANGE") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 11
+- set(span.attributes["rpc.status_code"], "UNIMPLEMENTED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 12
+- set(span.attributes["rpc.status_code"], "INTERNAL") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 13
+- set(span.attributes["rpc.status_code"], "UNAVAILABLE") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 14
+- set(span.attributes["rpc.status_code"], "DATA_LOSS") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 15
+- set(span.attributes["rpc.status_code"], "UNAUTHENTICATED") where span.attributes["rpc.status_code"] == nil and Int(span.attributes["rpc.grpc.status_code"]) == 16
+- set(span.attributes["url.full"], span.attributes["http.url"]) where span.attributes["url.full"] == nil and span.attributes["http.url"] != nil and span.kind == SPAN_KIND_CLIENT
+- set(span.attributes["url.scheme"], span.attributes["http.scheme"]) where span.attributes["url.scheme"] == nil and span.attributes["http.scheme"] != nil
+- set(span.attributes["url.path"], ExtractPatterns(span.attributes["http.target"], "^(?P<path>[^?]*)")["path"]) where span.attributes["url.path"] == nil and span.attributes["http.target"] != nil
+- set(span.attributes["url.query"], ExtractPatterns(span.attributes["http.target"], "\\?(?P<query>.*)$")["query"]) where span.attributes["url.query"] == nil and span.attributes["http.target"] != nil and IsMatch(span.attributes["http.target"], "\\?")
+- set(span.cache["url"], URL(span.attributes["http.url"])) where span.attributes["http.url"] != nil and span.attributes["url.path"] == nil and span.kind == SPAN_KIND_SERVER
+- set(span.attributes["url.path"], span.cache["url"]["url.path"]) where span.cache["url"]["url.path"] != nil
+- set(span.attributes["url.query"], span.cache["url"]["url.query"]) where span.attributes["url.query"] == nil and span.cache["url"]["url.query"] != nil
+- set(span.attributes["url.scheme"], span.cache["url"]["url.scheme"]) where span.attributes["url.scheme"] == nil and span.cache["url"]["url.scheme"] != nil
+- set(span.attributes["server.address"], span.attributes["net.host.name"]) where span.attributes["server.address"] == nil and span.attributes["net.host.name"] != nil and span.kind == SPAN_KIND_SERVER
+- set(span.attributes["server.port"], Int(span.attributes["net.host.port"])) where span.attributes["server.port"] == nil and span.attributes["net.host.port"] != nil and span.kind == SPAN_KIND_SERVER
+- set(span.attributes["server.address"], span.attributes["net.peer.name"]) where span.attributes["server.address"] == nil and span.attributes["net.peer.name"] != nil and span.kind == SPAN_KIND_CLIENT
+- set(span.attributes["server.port"], Int(span.attributes["net.peer.port"])) where span.attributes["server.port"] == nil and span.attributes["net.peer.port"] != nil and span.kind == SPAN_KIND_CLIENT
+- set(span.attributes["client.address"], span.attributes["http.client_ip"]) where span.attributes["client.address"] == nil and span.attributes["http.client_ip"] != nil
+- delete_key(span.attributes, "client.address") where IsMatch(span.attributes["client.address"], ",")
+- set(span.attributes["network.peer.address"], span.attributes["net.sock.peer.addr"]) where span.attributes["network.peer.address"] == nil and span.attributes["net.sock.peer.addr"] != nil
+- set(span.attributes["network.peer.port"], Int(span.attributes["net.sock.peer.port"])) where span.attributes["network.peer.port"] == nil and span.attributes["net.sock.peer.port"] != nil
+- set(span.attributes["user_agent.original"], span.attributes["http.user_agent"]) where span.attributes["user_agent.original"] == nil and span.attributes["http.user_agent"] != nil
+- set(span.attributes["http.request.body.size"], Int(span.attributes["http.request_content_length"])) where span.attributes["http.request.body.size"] == nil and span.attributes["http.request_content_length"] != nil
+- set(span.attributes["http.response.body.size"], Int(span.attributes["http.response_content_length"])) where span.attributes["http.response.body.size"] == nil and span.attributes["http.response_content_length"] != nil
+- set(span.attributes["db.system.name"], span.attributes["db.system"]) where span.attributes["db.system.name"] == nil and span.attributes["db.system"] != nil
+- set(span.attributes["db.namespace"], span.attributes["db.name"]) where span.attributes["db.namespace"] == nil and span.attributes["db.name"] != nil
+- set(span.attributes["db.query.text"], span.attributes["db.statement"]) where span.attributes["db.query.text"] == nil and span.attributes["db.statement"] != nil
+- set(span.attributes["db.operation.name"], span.attributes["db.operation"]) where span.attributes["db.operation.name"] == nil and span.attributes["db.operation"] != nil
+- set(span.attributes["db.collection.name"], span.attributes["db.sql.table"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.sql.table"] != nil
+- set(span.attributes["db.collection.name"], span.attributes["db.mongodb.collection"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.mongodb.collection"] != nil
+- set(span.attributes["db.collection.name"], span.attributes["db.cassandra.table"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.cassandra.table"] != nil
+- set(span.attributes["db.collection.name"], span.attributes["db.cosmosdb.container"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.cosmosdb.container"] != nil
+- set(span.attributes["messaging.destination.name"], span.attributes["messaging.destination"]) where span.attributes["messaging.destination.name"] == nil and span.attributes["messaging.destination"] != nil
+- set(span.attributes["messaging.system.name"], span.attributes["messaging.system"]) where span.attributes["messaging.system.name"] == nil and span.attributes["messaging.system"] != nil
+- set(span.attributes["messaging.operation.name"], span.attributes["messaging.operation"]) where span.attributes["messaging.operation.name"] == nil and span.attributes["messaging.operation"] != nil
+- set(span.attributes["db.system.name"], "softwareag.adabas") where span.attributes["db.system.name"] == "adabas"
+- set(span.attributes["db.system.name"], "intersystems.cache") where span.attributes["db.system.name"] == "intersystems_cache"
+- set(span.attributes["db.system.name"], "azure.cosmosdb") where span.attributes["db.system.name"] == "cosmosdb"
+- set(span.attributes["db.system.name"], "ibm.db2") where span.attributes["db.system.name"] == "db2"
+- set(span.attributes["db.system.name"], "aws.dynamodb") where span.attributes["db.system.name"] == "dynamodb"
+- set(span.attributes["db.system.name"], "firebirdsql") where span.attributes["db.system.name"] == "firebird"
+- set(span.attributes["db.system.name"], "h2database") where span.attributes["db.system.name"] == "h2"
+- set(span.attributes["db.system.name"], "sap.hana") where span.attributes["db.system.name"] == "hanadb"
+- set(span.attributes["db.system.name"], "ibm.informix") where span.attributes["db.system.name"] == "informix"
+- set(span.attributes["db.system.name"], "actian.ingres") where span.attributes["db.system.name"] == "ingres"
+- set(span.attributes["db.system.name"], "sap.maxdb") where span.attributes["db.system.name"] == "maxdb"
+- set(span.attributes["db.system.name"], "microsoft.sql_server") where span.attributes["db.system.name"] == "mssql"
+- set(span.attributes["db.system.name"], "ibm.netezza") where span.attributes["db.system.name"] == "netezza"
+- set(span.attributes["db.system.name"], "oracle.db") where span.attributes["db.system.name"] == "oracle"
+- set(span.attributes["db.system.name"], "aws.redshift") where span.attributes["db.system.name"] == "redshift"
+- set(span.attributes["db.system.name"], "gcp.spanner") where span.attributes["db.system.name"] == "spanner"
+- set(span.attributes["rpc.system.name"], "dubbo") where span.attributes["rpc.system.name"] == "apache_dubbo"
+- set(span.attributes["rpc.system.name"], "connectrpc") where span.attributes["rpc.system.name"] == "connect_rpc"
+- set(span.attributes["rpc.status_code"], span.attributes["rpc.connect_rpc.error_code"]) where span.attributes["rpc.status_code"] == nil and span.attributes["rpc.connect_rpc.error_code"] != nil
+- set(span.attributes["code.function.name"], Concat([span.attributes["code.namespace"], span.attributes["code.function"]], ".")) where span.attributes["code.function.name"] == nil and span.attributes["code.namespace"] != nil and span.attributes["code.function"] != nil
+- set(span.attributes["code.function.name"], span.attributes["code.function"]) where span.attributes["code.function.name"] == nil and span.attributes["code.function"] != nil
+- set(span.attributes["code.file.path"], span.attributes["code.filepath"]) where span.attributes["code.file.path"] == nil and span.attributes["code.filepath"] != nil
+- set(span.attributes["code.line.number"], span.attributes["code.lineno"]) where span.attributes["code.line.number"] == nil and span.attributes["code.lineno"] != nil
+- set(span.attributes["code.column.number"], span.attributes["code.column"]) where span.attributes["code.column.number"] == nil and span.attributes["code.column"] != nil
+- set(span.attributes["network.peer.address"], span.attributes["net.peer.ip"]) where span.attributes["network.peer.address"] == nil and span.attributes["net.peer.ip"] != nil
+- set(span.attributes["network.local.address"], span.attributes["net.host.ip"]) where span.attributes["network.local.address"] == nil and span.attributes["net.host.ip"] != nil
+- set(span.attributes["network.local.address"], span.attributes["net.sock.host.addr"]) where span.attributes["network.local.address"] == nil and span.attributes["net.sock.host.addr"] != nil
+- set(span.attributes["network.local.port"], span.attributes["net.sock.host.port"]) where span.attributes["network.local.port"] == nil and span.attributes["net.sock.host.port"] != nil
+- set(span.attributes["network.transport"], span.attributes["net.transport"]) where span.attributes["network.transport"] == nil and span.attributes["net.transport"] != nil
+- set(span.attributes["network.transport"], "tcp") where span.attributes["network.transport"] == "ip_tcp"
+- set(span.attributes["network.transport"], "udp") where span.attributes["network.transport"] == "ip_udp"
+- set(span.attributes["network.protocol.name"], span.attributes["net.protocol.name"]) where span.attributes["network.protocol.name"] == nil and span.attributes["net.protocol.name"] != nil
+- set(span.attributes["network.protocol.version"], span.attributes["net.protocol.version"]) where span.attributes["network.protocol.version"] == nil and span.attributes["net.protocol.version"] != nil
+- set(span.attributes["network.protocol.name"], "http") where span.attributes["network.protocol.name"] == nil and IsMatch(span.attributes["http.flavor"], "^[123]\\.[01]$")
+- set(span.attributes["network.protocol.version"], span.attributes["http.flavor"]) where span.attributes["network.protocol.version"] == nil and IsMatch(span.attributes["http.flavor"], "^1\\.[01]$")
+- set(span.attributes["network.protocol.version"], "2") where span.attributes["network.protocol.version"] == nil and span.attributes["http.flavor"] == "2.0"
+- set(span.attributes["network.protocol.version"], "3") where span.attributes["network.protocol.version"] == nil and span.attributes["http.flavor"] == "3.0"
+- set(span.attributes["messaging.operation.type"], span.attributes["messaging.operation"]) where span.attributes["messaging.operation.type"] == nil and span.attributes["messaging.operation"] != nil
+- set(span.attributes["messaging.message.id"], span.attributes["messaging.message_id"]) where span.attributes["messaging.message.id"] == nil and span.attributes["messaging.message_id"] != nil
+- set(span.attributes["messaging.message.conversation_id"], span.attributes["messaging.conversation_id"]) where span.attributes["messaging.message.conversation_id"] == nil and span.attributes["messaging.conversation_id"] != nil
+- set(span.attributes["messaging.message.body.size"], span.attributes["messaging.message_payload_size_bytes"]) where span.attributes["messaging.message.body.size"] == nil and span.attributes["messaging.message_payload_size_bytes"] != nil
+- set(span.attributes["messaging.destination.partition.id"], String(span.attributes["messaging.kafka.destination.partition"])) where span.attributes["messaging.destination.partition.id"] == nil and span.attributes["messaging.kafka.destination.partition"] != nil
+- set(span.attributes["messaging.rabbitmq.destination.routing_key"], span.attributes["messaging.rabbitmq.routing_key"]) where span.attributes["messaging.rabbitmq.destination.routing_key"] == nil and span.attributes["messaging.rabbitmq.routing_key"] != nil
+- set(span.attributes["http.request.resend_count"], span.attributes["http.resend_count"]) where span.attributes["http.request.resend_count"] == nil and span.attributes["http.resend_count"] != nil
+- set(span.cache["peer"], ExtractPatterns(span.attributes["peer.address"], "^\\[?(?P<host>[0-9A-Fa-f:.]+?)\\]?:(?P<port>[0-9]+)$")) where span.attributes["network.peer.address"] == nil and IsMatch(span.attributes["peer.address"], "^([0-9.]+|\\[[0-9A-Fa-f:.]+\\]):[0-9]+$")
+- set(span.attributes["network.peer.address"], span.cache["peer"]["host"]) where span.cache["peer"]["host"] != nil
+- set(span.attributes["network.peer.port"], Int(span.cache["peer"]["port"])) where span.attributes["network.peer.port"] == nil and span.cache["peer"]["port"] != nil
+- set(span.attributes["network.peer.address"], span.attributes["peer.address"]) where span.attributes["network.peer.address"] == nil and IsMatch(span.attributes["peer.address"], "^([0-9.]+|[0-9A-Fa-f.]*(:[0-9A-Fa-f.]*){2,})$")
+- set(span.attributes["user_agent.original"], span.attributes["user_agent"]) where span.attributes["user_agent.original"] == nil and span.attributes["user_agent"] != nil and span.attributes["user_agent"] != "-"
+- set(span.attributes["network.protocol.name"], "http") where span.attributes["network.protocol.name"] == nil and IsMatch(span.attributes["http.protocol"], "^HTTP/[0-9.]+$")
+- set(span.attributes["network.protocol.version"], ExtractPatterns(span.attributes["http.protocol"], "^HTTP/(?P<version>[0-9.]+)$")["version"]) where span.attributes["network.protocol.version"] == nil and IsMatch(span.attributes["http.protocol"], "^HTTP/[0-9.]+$")
+- set(span.attributes["http.request.body.size"], Int(span.attributes["request_size"])) where span.attributes["http.request.body.size"] == nil and span.attributes["request_size"] != nil
+- set(span.attributes["http.response.body.size"], Int(span.attributes["response_size"])) where span.attributes["http.response.body.size"] == nil and span.attributes["response_size"] != nil
+- set(span.attributes["http.request.header.x-request-id"], [span.attributes["guid:x-request-id"]]) where span.attributes["http.request.header.x-request-id"] == nil and span.attributes["guid:x-request-id"] != nil
+- set(span.attributes["db.system.name"], "postgresql") where span.attributes["db.system.name"] == nil and span.attributes["dbutil_dialect"] == "postgres"
+- set(span.attributes["db.system.name"], "mysql") where span.attributes["db.system.name"] == nil and span.attributes["dbutil_dialect"] == "mysql"
+- set(span.attributes["db.system.name"], "sqlite") where span.attributes["db.system.name"] == nil and span.attributes["dbutil_dialect"] == "sqlite"
+- set(span.attributes["db.query.summary"], span.attributes["dbutil_template"]) where span.attributes["db.query.summary"] == nil and span.attributes["dbutil_template"] != nil
+- set(span.attributes["server.service.name"], span.attributes["peer.service"]) where span.attributes["server.service.name"] == nil and span.attributes["peer.service"] != nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER)
+- set(span.attributes["client.service.name"], span.attributes["peer.service"]) where span.attributes["client.service.name"] == nil and span.attributes["peer.service"] != nil and (span.kind == SPAN_KIND_SERVER or span.kind == SPAN_KIND_CONSUMER)
+- set(span.attributes["server.address"], ExtractPatterns(span.attributes["server.address"], "^(?P<host>[^:]+):\\d+$")["host"]) where IsMatch(span.attributes["server.address"], "^[^:]+:\\d+$")
+- set(span.cache["address"], span.attributes["server.address"]) where span.attributes["server.address"] != nil and not IsMatch(span.attributes["server.address"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
+- set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
+- set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
+- delete_key(span.attributes, "server.address") where span.cache["address"] != nil
+- set(span.cache["full_url"], URL(span.attributes["url.full"])) where span.attributes["server.address"] == nil and span.attributes["url.full"] != nil and span.kind == SPAN_KIND_CLIENT
+- set(span.attributes["server.address"], span.cache["full_url"]["url.domain"]) where span.attributes["server.address"] == nil and IsMatch(span.cache["full_url"]["url.domain"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
+- set(span.attributes["server.service.name"], span.attributes["server.address"]) where span.attributes["server.service.name"] == nil and span.attributes["server.address"] != nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER)
+- set(span.attributes["db.operation.name"], ConvertCase(ExtractPatterns(span.attributes["db.query.text"], "^\\s*(?P<operation>[A-Za-z]+)")["operation"], "upper")) where span.attributes["db.operation.name"] == nil and IsMatch(span.attributes["db.query.text"], "^\\s*[A-Za-z]")
+- set_semconv_span_name("1.45.0")
+- delete_key(span.attributes, "enduser.id")
+- delete_key(span.attributes, "enduser.role")
+- delete_key(span.attributes, "enduser.scope")
+- delete_key(span.attributes, "user.email")
+- delete_key(span.attributes, "user.full_name")
+- delete_key(span.attributes, "user.hash")
+- delete_key(span.attributes, "user.id")
+- delete_key(span.attributes, "user.name")
+- delete_key(span.attributes, "user.roles")
+- delete_key(span.attributes, "db.system")
+- delete_key(span.attributes, "db.name")
+{{- end }}

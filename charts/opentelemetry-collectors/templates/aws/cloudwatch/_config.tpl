@@ -295,6 +295,9 @@ processors:
           - set(log.attributes["k8s.container.name"], log.cache["kubernetes.container_name"]) where log.cache["kubernetes.container_name"] != nil
   {{- end }}
 
+  transform:
+    {{- include "opentelemetry-collectors.transform" (dict "root" . "signals" (list "logs")) | nindent 4 }}
+
 service:
   extensions:
     - health_check
@@ -316,6 +319,7 @@ service:
         - transform/log_severity
         - batch
         - groupbyattrs
+        - transform
       exporters:
         - otlp_http
     {{- end }}
@@ -331,6 +335,7 @@ service:
         - batch
         - groupbyattrs
         - k8s_attributes
+        - transform
       exporters:
         - otlp_http
     {{- end }}
@@ -347,6 +352,7 @@ service:
         {{- end }}
         - batch
         - groupbyattrs
+        - transform
       exporters:
         - otlp_http
     {{- end }}
@@ -359,6 +365,7 @@ service:
         - transform/common_attributes
         - batch
         - groupbyattrs
+        - transform
       exporters:
         - otlp_http
     {{- end }}

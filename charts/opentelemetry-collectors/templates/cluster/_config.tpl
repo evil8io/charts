@@ -96,6 +96,9 @@ processors:
     {{- . | nindent 4 }}
   {{- end }}
 
+  transform:
+    {{- include "opentelemetry-collectors.transform" (dict "root" . "signals" (list "metrics")) | nindent 4 }}
+
 service:
   {{- if .Values.exporter.basicAuth.username }}
   extensions:
@@ -117,6 +120,7 @@ service:
         - resource/global
         {{- end }}
         - batch
+        - transform
       exporters:
         - otlp_http
 {{- end }}

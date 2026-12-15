@@ -156,6 +156,9 @@ processors:
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
 
+  transform:
+    {{- include "opentelemetry-collectors.transform" (dict "root" . "signals" (list "traces" "metrics" "logs" "profiles")) | nindent 4 }}
+
 service:
   extensions:
     - file_storage
@@ -184,6 +187,7 @@ service:
         - transform/delete_attributes
         - transform/log_severity
         - batch
+        - transform
       exporters:
         - otlp_http
     metrics:
@@ -200,6 +204,7 @@ service:
         - resource/global
         {{- end }}
         - batch
+        - transform
       exporters:
         - otlp_http
     # An SDK can set k8s.pod.uid next to its own service.name. We thus run the scrape job
@@ -219,6 +224,7 @@ service:
         - resource/global
         {{- end }}
         - batch
+        - transform
       exporters:
         - otlp_http
     # The otelarrow receiver and the batch processor do not have a profiles signal.
@@ -234,6 +240,7 @@ service:
         {{- if $global }}
         - resource/global
         {{- end }}
+        - transform
       exporters:
         - otlp_http
     traces:
@@ -251,6 +258,7 @@ service:
         - resource/global
         {{- end }}
         - batch
+        - transform
       exporters:
         - otlp_http
 {{- end }}

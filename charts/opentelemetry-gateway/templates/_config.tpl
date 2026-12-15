@@ -116,9 +116,11 @@ connectors:
     "http.request.method"
     "http.response.status_code"
     "http.route"
-    "rpc.grpc.status_code"
-    "rpc.system"
+    "messaging.system.name"
+    "rpc.status_code"
+    "rpc.system.name"
     "server.address"
+    "server.service.name"
   }}
   {{- range .Values.spanMetrics.extraDimensions }}
   {{- if has . (list "service.name" "span.name" "span.kind" "status.code" "collector.instance.id") }}
@@ -199,67 +201,14 @@ processors:
     trace_statements:
       - context: resource
         statements:
-          {{- range .Values.droppedResourceAttributes }}
-          - delete_key(resource.attributes, {{ . | quote }})
-          {{- end }}
-          - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
+          {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "traces") | trim | nindent 10 }}
       - context: span
         statements:
-          # Copies the span attribute keys of semconv before 1.17 (messaging), 1.21
-          # (HTTP), and 1.30 (database) to the current keys. The old key stays.
-          - set(span.attributes["http.request.method"], span.attributes["http.method"]) where span.attributes["http.request.method"] == nil and span.attributes["http.method"] != nil
-          - set(span.attributes["http.response.status_code"], Int(span.attributes["http.status_code"])) where span.attributes["http.response.status_code"] == nil and span.attributes["http.status_code"] != nil
-          - set(span.attributes["rpc.grpc.status_code"], Int(span.attributes["grpc.status_code"])) where span.attributes["rpc.grpc.status_code"] == nil and span.attributes["grpc.status_code"] != nil
-          - set(span.attributes["url.full"], span.attributes["http.url"]) where span.attributes["url.full"] == nil and span.attributes["http.url"] != nil and span.kind == SPAN_KIND_CLIENT
-          - set(span.attributes["url.scheme"], span.attributes["http.scheme"]) where span.attributes["url.scheme"] == nil and span.attributes["http.scheme"] != nil
-          - set(span.attributes["url.path"], ExtractPatterns(span.attributes["http.target"], "^(?P<path>[^?]*)")["path"]) where span.attributes["url.path"] == nil and span.attributes["http.target"] != nil
-          - set(span.attributes["url.query"], ExtractPatterns(span.attributes["http.target"], "\\?(?P<query>.*)$")["query"]) where span.attributes["url.query"] == nil and span.attributes["http.target"] != nil and IsMatch(span.attributes["http.target"], "\\?")
-          # Envoy reports http.url on a server span.
-          - set(span.cache["url"], URL(span.attributes["http.url"])) where span.attributes["http.url"] != nil and span.attributes["url.path"] == nil and span.kind == SPAN_KIND_SERVER
-          - set(span.attributes["url.path"], span.cache["url"]["url.path"]) where span.cache["url"]["url.path"] != nil
-          - set(span.attributes["url.query"], span.cache["url"]["url.query"]) where span.attributes["url.query"] == nil and span.cache["url"]["url.query"] != nil
-          - set(span.attributes["url.scheme"], span.cache["url"]["url.scheme"]) where span.attributes["url.scheme"] == nil and span.cache["url"]["url.scheme"] != nil
-          - set(span.attributes["server.address"], span.attributes["net.host.name"]) where span.attributes["server.address"] == nil and span.attributes["net.host.name"] != nil and span.kind == SPAN_KIND_SERVER
-          - set(span.attributes["server.port"], Int(span.attributes["net.host.port"])) where span.attributes["server.port"] == nil and span.attributes["net.host.port"] != nil and span.kind == SPAN_KIND_SERVER
-          - set(span.attributes["server.address"], span.attributes["net.peer.name"]) where span.attributes["server.address"] == nil and span.attributes["net.peer.name"] != nil and span.kind == SPAN_KIND_CLIENT
-          - set(span.attributes["server.port"], Int(span.attributes["net.peer.port"])) where span.attributes["server.port"] == nil and span.attributes["net.peer.port"] != nil and span.kind == SPAN_KIND_CLIENT
-          - set(span.attributes["client.address"], span.attributes["http.client_ip"]) where span.attributes["client.address"] == nil and span.attributes["http.client_ip"] != nil
-          - set(span.attributes["network.peer.address"], span.attributes["net.sock.peer.addr"]) where span.attributes["network.peer.address"] == nil and span.attributes["net.sock.peer.addr"] != nil
-          - set(span.attributes["network.peer.port"], Int(span.attributes["net.sock.peer.port"])) where span.attributes["network.peer.port"] == nil and span.attributes["net.sock.peer.port"] != nil
-          - set(span.attributes["user_agent.original"], span.attributes["http.user_agent"]) where span.attributes["user_agent.original"] == nil and span.attributes["http.user_agent"] != nil
-          - set(span.attributes["http.request.body.size"], Int(span.attributes["http.request_content_length"])) where span.attributes["http.request.body.size"] == nil and span.attributes["http.request_content_length"] != nil
-          - set(span.attributes["http.response.body.size"], Int(span.attributes["http.response_content_length"])) where span.attributes["http.response.body.size"] == nil and span.attributes["http.response_content_length"] != nil
-          - set(span.attributes["db.system.name"], span.attributes["db.system"]) where span.attributes["db.system.name"] == nil and span.attributes["db.system"] != nil
-          - set(span.attributes["db.namespace"], span.attributes["db.name"]) where span.attributes["db.namespace"] == nil and span.attributes["db.name"] != nil
-          - set(span.attributes["db.query.text"], span.attributes["db.statement"]) where span.attributes["db.query.text"] == nil and span.attributes["db.statement"] != nil
-          - set(span.attributes["db.operation.name"], span.attributes["db.operation"]) where span.attributes["db.operation.name"] == nil and span.attributes["db.operation"] != nil
-          - set(span.attributes["db.collection.name"], span.attributes["db.sql.table"]) where span.attributes["db.collection.name"] == nil and span.attributes["db.sql.table"] != nil
-          - set(span.attributes["messaging.destination.name"], span.attributes["messaging.destination"]) where span.attributes["messaging.destination.name"] == nil and span.attributes["messaging.destination"] != nil
-          # Removes a port suffix, for example from an HTTP Host header.
-          - set(span.attributes["server.address"], ExtractPatterns(span.attributes["server.address"], "^(?P<host>[^:]+):\\d+$")["host"]) where IsMatch(span.attributes["server.address"], "^[^:]+:\\d+$")
-          # Keeps only a hostname in server.address, a span metrics dimension. An IP
-          # address or a socket path changes at each restart, so we move it to the
-          # network address key of the span.
-          - set(span.cache["address"], span.attributes["server.address"]) where span.attributes["server.address"] != nil and not IsMatch(span.attributes["server.address"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
-          - set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
-          - set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
-          - delete_key(span.attributes, "server.address") where span.cache["address"] != nil
-          - set(span.attributes["db.operation.name"], ConvertCase(ExtractPatterns(span.attributes["db.query.text"], "^\\s*(?P<operation>[A-Za-z]+)")["operation"], "upper")) where span.attributes["db.operation.name"] == nil and IsMatch(span.attributes["db.query.text"], "^\\s*[A-Za-z]")
-          # Replaces a high-cardinality span.name.
-          # https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md#set_semconv_span_name
-          - set_semconv_span_name("1.43.0")
-          # These attributes identify the end user of a request.
-          # https://opentelemetry.io/docs/specs/semconv/registry/attributes/enduser/
-          - delete_key(span.attributes, "enduser.id")
-          - delete_key(span.attributes, "enduser.role")
-          - delete_key(span.attributes, "enduser.scope")
+          {{- include "opentelemetry-gateway.spanStatements" . | nindent 10 }}
     metric_statements:
       - context: resource
         statements:
-          {{- range .Values.droppedResourceAttributes }}
-          - delete_key(resource.attributes, {{ . | quote }})
-          {{- end }}
-          - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
+          {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "metrics") | trim | nindent 10 }}
           # The kubernetes-mixin dashboards, rules, and alerts need the cluster label.
           - set(resource.attributes["cluster"], resource.attributes["k8s.cluster.name"]) where (resource.attributes["cluster"] == nil and resource.attributes["k8s.cluster.name"] != nil)
           - limit(resource.attributes, 50, [])
@@ -275,17 +224,12 @@ processors:
     log_statements:
       - context: resource
         statements:
-          {{- range .Values.droppedResourceAttributes }}
-          - delete_key(resource.attributes, {{ . | quote }})
-          {{- end }}
-          - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
-          - delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
+          {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "logs") | trim | nindent 10 }}
           - truncate_all(resource.attributes, 2048)
     profile_statements:
       - context: resource
         statements:
-          - set(resource.attributes["deployment.environment.name"], resource.attributes["deployment.environment"]) where resource.attributes["deployment.environment.name"] == nil and resource.attributes["deployment.environment"] != nil
-          - delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
+          {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "profiles") | trim | nindent 10 }}
           # Pyroscope stores every resource attribute of a profile as a label.
           - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
 

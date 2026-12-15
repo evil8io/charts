@@ -25,6 +25,12 @@ tests:
         equal:
           path: spec.mode
           value: daemonset
+  - it: replaces a node collector pod only when the pod is deleted
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.daemonSetUpdateStrategy.type
+          value: OnDelete
   - it: names the ServiceAccount opentelemetry-node
     asserts:
       - template: templates/node/rbac.yaml
@@ -338,6 +344,7 @@ tests:
               - k8s_attributes
               - resource/node
               - resource_detection/env
+              - transform
             exporters:
               - otlp_http
   - it: moves the scrape job aside before k8s_attributes only for the scraped metrics
@@ -361,6 +368,7 @@ tests:
               - resource/node
               - resource_detection/env
               - batch
+              - transform
             exporters:
               - otlp_http
   - it: drops a GET span with a noisy URL before the other trace processors
@@ -378,6 +386,31 @@ tests:
         matchRegex:
           path: spec.config.processors["filter/drop_noisy_trace_urls"].traces.span[1]
           pattern: 'IsMatch\(span\.attributes\["url\.path"\], "\^/healthz\$"\)'
+  - it: runs the shared statements of the gateway last in each pipeline
+    set:
+      droppedResourceAttributes:
+        - process.pid
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.traces.processors[5]
+          value: transform
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors.transform.trace_statements[0].statements
+          content: delete_key(resource.attributes, "process.pid")
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors.transform.log_statements[0].statements
+          content: delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.processors.transform.profile_statements[0].statements
+          content: delete_key(resource.attributes, "process.pid")
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.processors.transform.metric_statements[0].statements
+          content: delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
   - it: merges configOverrides into spec.config
     set:
       collectors.node.configOverrides:
