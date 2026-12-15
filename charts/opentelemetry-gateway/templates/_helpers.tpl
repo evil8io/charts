@@ -93,16 +93,22 @@ log_statements:
       - merge_maps(log.cache, ExtractPatterns(log.body, "^\\x1b\\[\\d+m(?P<level>error|warn|info|http|verbose|debug|silly)\\x1b\\[39m:\\s"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
       - merge_maps(log.cache, ExtractPatterns(log.body, "^\\{(?:\"name\":\"[^\"]*\",\"hostname\":\"[^\"]*\",\"pid\":\\d+,)?\"level\":(?P<level>[1-6]0),"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
       - merge_maps(log.cache, ExtractPatterns(log.body, "^\\d{4}-\\d{2}-\\d{2}T\\S+\\s+(?P<level>TRACE|DEBUG|INFO|WARN|ERROR) \\d* ?--- "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d+\\] (?:\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+ )?\\[(?P<level>TRC|DBG|INF|WRN|ERR|FTL)\\](?:\\s|$)"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^\\{\"t\":\\{\"\\$date\":\"[^\"]+\"\\},\"s\":\"(?P<level>[FEWI]|D[1-5])\""), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^\\d+:[XCSM] \\d{1,2} [A-Z][a-z]{2} \\d{4} \\d{2}:\\d{2}:\\d{2}\\.\\d{3} (?P<level>[.*#-]) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^(?:\\x1b\\[[\\d;]*m)?\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+[+-]\\d{2}:\\d{2} \\[(?P<level>debug|info|notice|warning|error|critical|alert|emergency)\\] <"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3}\\] (?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
+      - merge_maps(log.cache, ExtractPatterns(log.body, "^\\d{4}-\\d{2}-\\d{2}[ T] ?\\d{1,2}:\\d{2}:\\d{2}(?:\\.\\d+Z?)?(?:[+-]\\d{2}:\\d{2})? (?:\\d+ )?\\[(?P<level>ERROR|Warning|Note|System)\\] "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
       - merge_maps(log.cache, ExtractPatterns(log.body, "^\\s*\\{(?:.*?[{,])?\\s*\"(?i:level|severity|lvl|levelname|level_name|_level_name|loglevel|@l)\"\\s*:\\s*\"(?P<level>[A-Za-z]+)\""), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
       - merge_maps(log.cache, ExtractPatterns(log.body, "(?:^|\\s)(?i:level|severity|lvl|loglevel)=\"?(?P<level>[A-Za-z]+)"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)
       - set(log.cache["level"], "information") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body) and IsMatch(log.body, "^\\{\"@t\":")
       - set(log.severity_number, SEVERITY_NUMBER_TRACE) where IsMatch(log.cache["level"], "(?i)^(trace[1-8]?|trac|trc|trce|vrb|verbose|finest|silly|10)$")
-      - set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|debu|dbg|dbug|finer|20)$")
-      - set(log.severity_number, SEVERITY_NUMBER_DEBUG2) where IsMatch(log.cache["level"], "(?i)^fine$")
+      - set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|d[1-5]|debu|dbg|dbug|finer|20|\\.)$")
+      - set(log.severity_number, SEVERITY_NUMBER_DEBUG2) where IsMatch(log.cache["level"], "(?i)^(fine|-)$")
       - set(log.severity_number, SEVERITY_NUMBER_DEBUG3) where IsMatch(log.cache["level"], "(?i)^config$")
-      - set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.cache["level"], "(?i)^(i|info|inf|information|informational|log|http|30)$")
-      - set(log.severity_number, SEVERITY_NUMBER_INFO2) where IsMatch(log.cache["level"], "(?i)^notice$")
-      - set(log.severity_number, SEVERITY_NUMBER_WARN) where IsMatch(log.cache["level"], "(?i)^(w|warn|warning|wrn|40)$")
+      - set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.cache["level"], "(?i)^(i|info|inf|information|informational|log|note|system|http|30)$")
+      - set(log.severity_number, SEVERITY_NUMBER_INFO2) where IsMatch(log.cache["level"], "(?i)^(notice|\\*)$")
+      - set(log.severity_number, SEVERITY_NUMBER_WARN) where IsMatch(log.cache["level"], "(?i)^(w|warn|warning|wrn|40|\\#)$")
       - set(log.severity_number, SEVERITY_NUMBER_ERROR) where IsMatch(log.cache["level"], "(?i)^(e|error|erro|err|fail|severe|50)$")
       - set(log.severity_number, SEVERITY_NUMBER_ERROR2) where IsMatch(log.cache["level"], "(?i)^(crit|critical|dpanic)$")
       - set(log.severity_number, SEVERITY_NUMBER_ERROR3) where IsMatch(log.cache["level"], "(?i)^alert$")
@@ -214,6 +220,7 @@ log_statements:
 - set(span.attributes["network.protocol.version"], "2") where span.attributes["network.protocol.version"] == nil and span.attributes["http.flavor"] == "2.0"
 - set(span.attributes["network.protocol.version"], "3") where span.attributes["network.protocol.version"] == nil and span.attributes["http.flavor"] == "3.0"
 - set(span.attributes["messaging.operation.type"], span.attributes["messaging.operation"]) where span.attributes["messaging.operation.type"] == nil and span.attributes["messaging.operation"] != nil
+- set(span.kind, SPAN_KIND_CLIENT) where span.kind == SPAN_KIND_CONSUMER and span.attributes["messaging.operation.type"] == "receive" and Len(span.links) > 0
 - set(span.attributes["messaging.message.id"], span.attributes["messaging.message_id"]) where span.attributes["messaging.message.id"] == nil and span.attributes["messaging.message_id"] != nil
 - set(span.attributes["messaging.message.conversation_id"], span.attributes["messaging.conversation_id"]) where span.attributes["messaging.message.conversation_id"] == nil and span.attributes["messaging.conversation_id"] != nil
 - set(span.attributes["messaging.message.body.size"], span.attributes["messaging.message_payload_size_bytes"]) where span.attributes["messaging.message.body.size"] == nil and span.attributes["messaging.message_payload_size_bytes"] != nil
@@ -245,7 +252,9 @@ log_statements:
 - set(span.attributes["server.address"], span.cache["full_url"]["url.domain"]) where span.attributes["server.address"] == nil and IsMatch(span.cache["full_url"]["url.domain"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
 - set(span.attributes["server.service.name"], span.attributes["server.address"]) where span.attributes["server.service.name"] == nil and span.attributes["server.address"] != nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER)
 - set(span.attributes["db.operation.name"], ConvertCase(ExtractPatterns(span.attributes["db.query.text"], "^\\s*(?P<operation>[A-Za-z]+)")["operation"], "upper")) where span.attributes["db.operation.name"] == nil and IsMatch(span.attributes["db.query.text"], "^\\s*[A-Za-z]")
-- set_semconv_span_name("1.45.0")
+- set(span.kind, SPAN_KIND_INTERNAL) where span.kind == SPAN_KIND_CLIENT and span.attributes["db.system.name"] != nil and span.attributes["db.operation.name"] == nil and span.attributes["db.query.text"] == nil and span.attributes["db.query.summary"] == nil and span.attributes["db.collection.name"] == nil and IsMatch(span.name, "(?i)(^|[.\\s-])(connect|open)$")
+- set(span.attributes["error.type"], String(span.attributes["http.response.status_code"])) where span.attributes["error.type"] == nil and span.status.code == STATUS_CODE_ERROR and span.attributes["http.response.status_code"] >= 400
+- set_semconv_span_name("1.45.0") where span.attributes["messaging.system.name"] == nil or span.attributes["messaging.destination.template"] != nil
 - delete_key(span.attributes, "enduser.id")
 - delete_key(span.attributes, "enduser.role")
 - delete_key(span.attributes, "enduser.scope")

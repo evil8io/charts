@@ -339,10 +339,10 @@ alloy:
     enabled: false
     resources:
       limits:
-        memory: 250Mi
+        memory: 650Mi
       requests:
         cpu: 50m
-        memory: 250Mi
+        memory: 650Mi
     podSecurityContext: {}
     # -- The profiler needs the capabilities and the unconfined profiles to attach its eBPF programs.
     securityContext:

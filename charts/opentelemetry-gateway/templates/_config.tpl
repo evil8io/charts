@@ -96,23 +96,39 @@ extensions:
         key: x-scope-orgid
         value: {{ .Values.defaultTenant | quote }}
 
+{{- $resourceKeys := list
+  "cloud.account.id"
+  "cloud.provider"
+  "cloud.region"
+  "k8s.cluster.name"
+  "k8s.container.name"
+  "k8s.cronjob.name"
+  "k8s.daemonset.name"
+  "k8s.deployment.name"
+  "k8s.namespace.name"
+  "k8s.statefulset.name"
+}}
+{{- $resourceDimensions := list
+  "deployment.environment.name"
+  "service.namespace"
+  "service.version"
+  "telemetry.sdk.language"
+}}
+{{- $spanMetricsKeys := uniq (concat (sortAlpha (concat (list "service.name" "telemetry.sdk.name") $resourceKeys $resourceDimensions)) .Values.spanMetrics.extraDimensions) }}
+{{- $serviceAttributes := list
+  "cloud.platform"
+  "telemetry.distro.name"
+  "telemetry.distro.version"
+  "telemetry.sdk.version"
+  "vcs.ref.head.name"
+  "vcs.ref.head.revision"
+  "vcs.repository.url.full"
+}}
 connectors:
   {{- if .Values.spanMetrics.enabled }}
-  {{- $resourceDimensions := list
-    "deployment.environment.name"
-    "k8s.cluster.name"
-    "k8s.container.name"
-    "k8s.cronjob.name"
-    "k8s.daemonset.name"
-    "k8s.deployment.name"
-    "k8s.namespace.name"
-    "k8s.statefulset.name"
-    "service.namespace"
-    "service.version"
-    "telemetry.sdk.language"
-  }}
   {{- $spanDimensions := list
     "db.system.name"
+    "error.type"
     "http.request.method"
     "http.response.status_code"
     "http.route"
@@ -145,12 +161,13 @@ connectors:
     exemplars:
       enabled: true
       max_per_data_point: 1
+    add_resource_attributes: true
     dimensions:
       {{- range uniq (concat (sortAlpha (concat $resourceDimensions $spanDimensions)) .Values.spanMetrics.extraDimensions) }}
       - name: {{ . | quote }}
       {{- end }}
     resource_metrics_key_attributes:
-      {{- range uniq (concat (sortAlpha (concat (list "service.name" "telemetry.sdk.name") $resourceDimensions)) .Values.spanMetrics.extraDimensions) }}
+      {{- range $spanMetricsKeys }}
       - {{ . | quote }}
       {{- end }}
   {{- end }}
@@ -232,6 +249,15 @@ processors:
           {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "profiles") | trim | nindent 10 }}
           # Pyroscope stores every resource attribute of a profile as a label.
           - keep_keys(resource.attributes, {{ toJson (concat .Values.indexedLabels .Values.profileLabels | uniq) }})
+  {{- if .Values.spanMetrics.enabled }}
+
+  transform/span_metrics_resource:
+    error_mode: ignore
+    metric_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, {{ toJson (concat $spanMetricsKeys $serviceAttributes) }})
+  {{- end }}
 
   transform/log_severity:
     {{- include "opentelemetry-gateway.logSeverity" . | nindent 4 }}
@@ -327,6 +353,7 @@ service:
         - span_metrics
       processors:
         - memory_limiter
+        - transform/span_metrics_resource
         - transform
         - batch
       exporters:

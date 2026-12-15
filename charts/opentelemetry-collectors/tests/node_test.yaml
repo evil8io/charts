@@ -451,3 +451,63 @@ tests:
           value:
             cloud.availability_zone:
               enabled: true
+  - it: sets the severity number of a NATS server line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d+\\] (?:\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+ )?\\[(?P<level>TRC|DBG|INF|WRN|ERR|FTL)\\](?:\\s|$)"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of a MongoDB line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\{\"t\":\\{\"\\$date\":\"[^\"]+\"\\},\"s\":\"(?P<level>[FEWI]|D[1-5])\""), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|d[1-5]|debu|dbg|dbug|finer|20|\\.)$")'
+  - it: sets the severity number of a Valkey line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\d+:[XCSM] \\d{1,2} [A-Z][a-z]{2} \\d{4} \\d{2}:\\d{2}:\\d{2}\\.\\d{3} (?P<level>[.*#-]) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|d[1-5]|debu|dbg|dbug|finer|20|\\.)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG2) where IsMatch(log.cache["level"], "(?i)^(fine|-)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_INFO2) where IsMatch(log.cache["level"], "(?i)^(notice|\\*)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_WARN) where IsMatch(log.cache["level"], "(?i)^(w|warn|warning|wrn|40|\\#)$")'
+  - it: sets the severity number of a RabbitMQ line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^(?:\\x1b\\[[\\d;]*m)?\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+[+-]\\d{2}:\\d{2} \\[(?P<level>debug|info|notice|warning|error|critical|alert|emergency)\\] <"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of an Apache Kafka line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3}\\] (?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of a MariaDB line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\d{4}-\\d{2}-\\d{2}[ T] ?\\d{1,2}:\\d{2}:\\d{2}(?:\\.\\d+Z?)?(?:[+-]\\d{2}:\\d{2})? (?:\\d+ )?\\[(?P<level>ERROR|Warning|Note|System)\\] "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.cache["level"], "(?i)^(i|info|inf|information|informational|log|note|system|http|30)$")'
