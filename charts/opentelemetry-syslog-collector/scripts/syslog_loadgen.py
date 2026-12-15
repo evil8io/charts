@@ -549,6 +549,11 @@ class TCPSender:
                 s.settimeout(10)
                 s.connect((self.host, self.port))
                 s.settimeout(None)
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 10)
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 5)
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT, 10_000)
                 self.sock = s
                 self.backoff = 1
                 logger.info("TCP connected to %s:%d", self.host, self.port)
@@ -560,6 +565,15 @@ class TCPSender:
                 time.sleep(self.backoff)
                 self.backoff = min(self.backoff * 2, 30)
 
+    @staticmethod
+    def peer_closed(sock):
+        try:
+            return sock.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
+
     def send(self, message):
         data = (message + "\n").encode("utf-8")
         while not _shutdown:
@@ -569,6 +583,11 @@ class TCPSender:
                     return
             sock = self.sock
             if sock is None:
+                continue
+            if self.peer_closed(sock):
+                logger.warning("TCP peer closed the connection, reconnecting")
+                sock.close()
+                self.sock = None
                 continue
             try:
                 sock.sendall(data)

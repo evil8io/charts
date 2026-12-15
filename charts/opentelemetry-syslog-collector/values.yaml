@@ -231,10 +231,14 @@ config:
             - delete_key(log.attributes, "syslog.sourceport")
             - delete_key(log.attributes, "syslog.msgformat")
             - delete_key(log.attributes, "syslog.program")
-            - set(log.attributes["original_timestamp_nano"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc3164"
+            - set(log.attributes["syslog.timestamp"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc3164"
             - set(log.time_unix_nano, log.observed_time_unix_nano) where log.attributes["network.protocol.version"] == "rfc3164"
-            - set(log.attributes["original_timestamp_nano"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc5424"
+            - set(log.attributes["syslog.timestamp"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc5424" and log.time_unix_nano > log.observed_time_unix_nano
             - set(log.time_unix_nano, log.observed_time_unix_nano) where log.attributes["network.protocol.version"] == "rfc5424" and log.time_unix_nano > log.observed_time_unix_nano
+            - set(log.severity_text, "")
+            - delete_key(log.attributes, "syslog.legacy_msghdr")
+            - delete_matching_keys(log.attributes, "^syslog\\.[0-9]+$")
+            - delete_key(log.attributes, "syslog.seqnum") where log.attributes["meta.sequenceid"] != nil
     resource_detection/env:
       detectors:
         - env
@@ -245,12 +249,7 @@ config:
       keys:
         - host.name
         - service.name
-        - syslog.facility
-        - syslog.proc_id
-        - syslog.priority
-        - syslog.transport
         - network.peer.address
-        - network.peer.port
         - network.protocol.name
         - network.protocol.version
         - network.transport
