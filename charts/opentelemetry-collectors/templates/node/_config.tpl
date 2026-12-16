@@ -178,6 +178,8 @@ processors:
           )
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
+  transform/mask_secrets:
+    {{- include "opentelemetry-collectors.secretMask" . | nindent 4 }}
 
   transform:
     {{- include "opentelemetry-collectors.transform" (dict "root" . "signals" (list "traces" "metrics" "logs" "profiles")) | nindent 4 }}
@@ -214,6 +216,7 @@ service:
         {{- end }}
         - transform/delete_attributes
         - transform/log_severity
+        - transform/mask_secrets
         - batch
         - transform
       exporters:

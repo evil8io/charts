@@ -222,6 +222,8 @@ processors:
               "$1"
             )
   {{- end }}
+  transform/mask_secrets:
+    {{- include "opentelemetry-collectors.secretMask" . | nindent 4 }}
   {{- if or $v.sources.controlPlane.enabled $v.sources.fargate.enabled }}
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
@@ -317,6 +319,7 @@ service:
         - transform/common_attributes
         - transform/controlplane_attributes
         - transform/log_severity
+        - transform/mask_secrets
         - batch
         - groupbyattrs
         - transform
@@ -332,6 +335,7 @@ service:
         - transform/common_attributes
         - transform/fargate_attributes
         - transform/log_severity
+        - transform/mask_secrets
         - batch
         - groupbyattrs
         - k8s_attributes
@@ -350,6 +354,7 @@ service:
         {{- if $geoip }}
         - geoip
         {{- end }}
+        - transform/mask_secrets
         - batch
         - groupbyattrs
         - transform
@@ -363,6 +368,7 @@ service:
       processors:
         - memory_limiter
         - transform/common_attributes
+        - transform/mask_secrets
         - batch
         - groupbyattrs
         - transform

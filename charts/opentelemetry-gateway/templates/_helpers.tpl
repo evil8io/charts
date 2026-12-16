@@ -71,6 +71,32 @@ Merges the base config and configOverrides.
 {{- toYaml $merged -}}
 {{- end -}}
 
+{{- define "opentelemetry-gateway.secretMask" -}}
+error_mode: ignore
+log_statements:
+  - context: log
+    conditions:
+      - IsString(log.body)
+    statements:
+      - replace_pattern(log.body, "AKIA[A-Z2-7]{16}\\b", "[REDACTED:aws-access-key-id]")
+      - replace_pattern(log.body, "ASIA[A-Z2-7]{16}\\b", "[REDACTED:aws-access-key-id]")
+      - replace_pattern(log.body, "(ecret_?[Aa]ccess_?[Kk]ey[\"']?\\s*[:=]\\s*[\"']?)[A-Za-z0-9/+]{40}", "$1[REDACTED:aws-secret-access-key]")
+      - replace_pattern(log.body, "(ECRET_ACCESS_KEY[\"']?\\s*[:=]\\s*[\"']?)[A-Za-z0-9/+]{40}", "$1[REDACTED:aws-secret-access-key]")
+      - replace_pattern(log.body, "gh[pousr]_[A-Za-z0-9]{36}\\b", "[REDACTED:github-token]")
+      - replace_pattern(log.body, "github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}\\b", "[REDACTED:github-token]")
+      - replace_pattern(log.body, "gl(?:pat|dt|rt)-[0-9A-Za-z_-]{20,}", "[REDACTED:gitlab-token]")
+      - replace_pattern(log.body, "xox[abposr]-[0-9A-Za-z-]{10,}", "[REDACTED:slack-token]")
+      - replace_pattern(log.body, "(hooks\\.slack\\.com/(?:services|workflows|triggers)/)[A-Za-z0-9+/]{20,}", "$1[REDACTED:slack-webhook]")
+      - replace_pattern(log.body, "AIza[0-9A-Za-z_-]{35}", "[REDACTED:google-api-key]")
+      - replace_pattern(log.body, "-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?:[ ]BLOCK)?-----[\\s\\S]*?(?:-----END[ A-Z0-9_-]{0,100}PRIVATE KEY(?:[ ]BLOCK)?-----|$)", "[REDACTED:private-key]")
+      - replace_pattern(log.body, "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}", "[REDACTED:jwt]")
+      - replace_pattern(log.body, "(://[^:@/\\s\"'<>]*):[^@/\\s\"'<>]+@", "$1:[REDACTED:url-password]@")
+      - replace_pattern(log.body, "(uthorization[\"']?\\s*[:=]\\s*[\"']?(?:[Bb]earer|[Bb]asic|[Tt]oken|[Aa]pi[Kk]ey)\\s+)[A-Za-z0-9._~+/=-]{16,}", "$1[REDACTED:authorization]")
+      - replace_pattern(log.body, "(earer\\s+)[A-Za-z0-9._~+/-]{20,}=*", "$1[REDACTED:bearer-token]")
+      - replace_pattern(log.body, "(AccountKey=)[A-Za-z0-9+/]{86}==", "$1[REDACTED:azure-storage-key]")
+      - replace_pattern(log.body, "(sig=)[A-Za-z0-9%+/=]{40,}", "$1[REDACTED:azure-sas-signature]")
+{{- end }}
+
 {{- define "opentelemetry-gateway.logSeverity" -}}
 error_mode: ignore
 log_statements:

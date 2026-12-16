@@ -568,3 +568,13 @@ tests:
         equal:
           path: spec.config.service.pipelines.logs.processors[0]
           value: k8s_attributes
+  - it: masks the secrets in the log messages
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines.logs.processors
+          content: transform/mask_secrets
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/mask_secrets"].log_statements[0].statements
+          content: 'replace_pattern(log.body, "gh[pousr]_[A-Za-z0-9]{36}\\b", "[REDACTED:github-token]")'

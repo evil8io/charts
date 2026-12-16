@@ -261,6 +261,8 @@ processors:
 
   transform/log_severity:
     {{- include "opentelemetry-gateway.logSeverity" . | nindent 4 }}
+  transform/mask_secrets:
+    {{- include "opentelemetry-gateway.secretMask" . | nindent 4 }}
 
   transform/loki:
     error_mode: ignore
@@ -386,6 +388,7 @@ service:
         - memory_limiter
         - transform
         - transform/log_severity
+        - transform/mask_secrets
         - batch
         - groupbyattrs/loki
       exporters:
@@ -401,6 +404,7 @@ service:
         - memory_limiter
         - transform
         - transform/log_severity
+        - transform/mask_secrets
         - batch
         - groupbyattrs/loki
         - transform/loki

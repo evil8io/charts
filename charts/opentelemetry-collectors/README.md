@@ -6,6 +6,7 @@
 - Adds Kubernetes and cloud metadata to every signal.
 - Aligns span attributes with the current OpenTelemetry semantic conventions.
 - Drops the spans of health checks and static files.
+- Replaces secrets with a known format in log messages with `[REDACTED:<type>]`.
 
 ## Collectors
 
