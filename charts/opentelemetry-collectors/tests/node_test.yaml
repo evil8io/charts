@@ -511,3 +511,60 @@ tests:
         contains:
           path: spec.config.processors["transform/log_severity"].log_statements[0].statements
           content: 'set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.cache["level"], "(?i)^(i|info|inf|information|informational|log|note|system|http|30)$")'
+  - it: drops the container logs of an excluded pod directly after the lookup of its metadata
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[0]
+          value: k8s_attributes/logs
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[1]
+          value: filter/excluded_container_logs
+  - it: reads the exclusion keys from the pod before the namespace
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.processors["k8s_attributes/logs"].extract.annotations
+          value:
+            - tag_name: io.opentelemetry.discovery.logs/enabled
+              key: io.opentelemetry.discovery.logs/enabled
+              from: pod
+            - tag_name: io.opentelemetry.discovery.logs/enabled
+              key: io.opentelemetry.discovery.logs/enabled
+              from: namespace
+            - tag_name: io.opentelemetry.discovery.logs.$$1/enabled
+              key_regex: io\.opentelemetry\.discovery\.logs\.([^/]+)/enabled
+              from: pod
+  - it: reads the exclusion keys also from the labels
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["k8s_attributes/logs"].extract.labels
+          content:
+            tag_name: io.opentelemetry.discovery.logs/enabled
+            key: io.opentelemetry.discovery.logs/enabled
+            from: namespace
+  - it: does not read the exclusion keys for the other signals
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors.k8s_attributes.extract.annotations
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines.traces.processors
+          content: k8s_attributes
+  - it: does not render the exclusion when collectors.node.logs.enabled is false
+    set:
+      collectors.node.logs.enabled: false
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors["k8s_attributes/logs"]
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors["filter/excluded_container_logs"]
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[0]
+          value: k8s_attributes

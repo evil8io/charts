@@ -20,6 +20,10 @@
 
 Pods send OTLP to the Service `<fullname>-node-collector`, on port 4317 (gRPC) or 4318 (HTTP).
 
+## Container logs
+
+To exclude the container logs of a pod, set the label or the annotation `io.opentelemetry.discovery.logs/enabled: "false"` on the pod or on its namespace. For one container, set `io.opentelemetry.discovery.logs.<container>/enabled` on the pod. The value of a container has priority over the value of the pod. The value of the pod has priority over the value of the namespace.
+
 ## Profiles
 
 - To pull the profiles of a pod, annotate it with `profiles.grafana.com/<type>.scrape: "true"` and `profiles.grafana.com/<type>.port_name` (or `.port`). The types are `memory`, `cpu`, `goroutine`, `block`, `mutex`, and `fgprof`. Optional fields are `path`, `scheme`, and `container`. Set `container` when a pod with more than one container uses `port`.

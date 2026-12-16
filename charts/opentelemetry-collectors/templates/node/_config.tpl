@@ -119,6 +119,24 @@ processors:
     wait_for_metadata: true
     wait_for_metadata_timeout: 10s
     {{- include "opentelemetry-collectors.k8sAttributes" (dict "daemonset" true "profiles" false) | nindent 4 }}
+  {{- if $v.logs.enabled }}
+  # A separate instance, so that the exclusion keys are not added to the other signals.
+  k8s_attributes/logs:
+    wait_for_metadata: true
+    wait_for_metadata_timeout: 10s
+    {{- include "opentelemetry-collectors.k8sAttributes" (dict "daemonset" true "profiles" false "logsExclusion" true) | nindent 4 }}
+  # Only a record of file_log has log.file.path.
+  filter/excluded_container_logs:
+    error_mode: ignore
+    log_conditions:
+      - >-
+        log.attributes["log.file.path"] != nil and
+        resource.attributes[Concat(["io.opentelemetry.discovery.logs.", resource.attributes["k8s.container.name"], "/enabled"], "")] == "false"
+      - >-
+        log.attributes["log.file.path"] != nil and
+        resource.attributes["io.opentelemetry.discovery.logs/enabled"] == "false" and
+        resource.attributes[Concat(["io.opentelemetry.discovery.logs.", resource.attributes["k8s.container.name"], "/enabled"], "")] == nil
+  {{- end }}
   transform/scrape_job_aside:
     {{- include "opentelemetry-collectors.scrapeJobAside" . | nindent 4 }}
   transform/scrape_job_fallback:
@@ -136,6 +154,11 @@ processors:
   transform/delete_attributes:
     error_mode: ignore
     log_statements:
+      {{- if $v.logs.enabled }}
+      - context: resource
+        statements:
+          - delete_matching_keys(resource.attributes, "^io\\.opentelemetry\\.discovery\\.logs[./]")
+      {{- end }}
       - context: log
         statements:
           - delete_key(log.attributes, "log.file.path")
@@ -176,7 +199,12 @@ service:
         - file_log
         {{- end }}
       processors:
+        {{- if $v.logs.enabled }}
+        - k8s_attributes/logs
+        - filter/excluded_container_logs
+        {{- else }}
         - k8s_attributes
+        {{- end }}
         - resource/node
         {{- if $detection }}
         - resource_detection/env

@@ -23,6 +23,11 @@ matches the snapshot with aws and fargate enabled:
           span:
             - IsMatch(span.name, "graphql.resolve .+\\.\\d.+")
             - "(span.attributes[\"http.method\"] == \"GET\" or span.attributes[\"http.request.method\"] == \"GET\") and (\n  false\n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$\")\n  \n  \n  \n  or IsMatch(span.attributes[\"http.route\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\\\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.target\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\\\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.path\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\\\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"http.url\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\\\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$\")\n  \n  or IsMatch(span.attributes[\"url.full\"], \"(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\\\\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$\")\n  \n  \n)\n"
+      filter/excluded_container_logs:
+        error_mode: ignore
+        log_conditions:
+          - log.attributes["log.file.path"] != nil and resource.attributes[Concat(["io.opentelemetry.discovery.logs.", resource.attributes["k8s.container.name"], "/enabled"], "")] == "false"
+          - log.attributes["log.file.path"] != nil and resource.attributes["io.opentelemetry.discovery.logs/enabled"] == "false" and resource.attributes[Concat(["io.opentelemetry.discovery.logs.", resource.attributes["k8s.container.name"], "/enabled"], "")] == nil
       k8s_attributes:
         extract:
           labels:
@@ -32,6 +37,85 @@ matches the snapshot with aws and fargate enabled:
             - from: pod
               key: app.kubernetes.io/component
               tag_name: k8s.app.component
+          metadata:
+            - k8s.namespace.name
+            - k8s.pod.name
+            - k8s.pod.uid
+            - k8s.node.name
+            - k8s.pod.start_time
+            - k8s.deployment.name
+            - k8s.replicaset.name
+            - k8s.replicaset.uid
+            - k8s.daemonset.name
+            - k8s.daemonset.uid
+            - k8s.job.name
+            - k8s.job.uid
+            - k8s.container.name
+            - k8s.cronjob.name
+            - k8s.statefulset.name
+            - k8s.statefulset.uid
+            - container.image.tags
+            - container.image.name
+            - k8s.cluster.uid
+            - service.namespace
+            - service.name
+            - service.version
+            - service.instance.id
+          otel_annotations: true
+        filter:
+          node_from_env_var: OTEL_K8S_NODE_NAME
+        passthrough: false
+        pod_association:
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.uid
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.name
+              - from: resource_attribute
+                name: k8s.namespace.name
+              - from: resource_attribute
+                name: k8s.node.name
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.ip
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.name
+              - from: resource_attribute
+                name: k8s.namespace.name
+          - sources:
+              - from: connection
+        wait_for_metadata: true
+        wait_for_metadata_timeout: 10s
+      k8s_attributes/logs:
+        extract:
+          annotations:
+            - from: pod
+              key: io.opentelemetry.discovery.logs/enabled
+              tag_name: io.opentelemetry.discovery.logs/enabled
+            - from: namespace
+              key: io.opentelemetry.discovery.logs/enabled
+              tag_name: io.opentelemetry.discovery.logs/enabled
+            - from: pod
+              key_regex: io\.opentelemetry\.discovery\.logs\.([^/]+)/enabled
+              tag_name: io.opentelemetry.discovery.logs.$$1/enabled
+          labels:
+            - from: pod
+              key: app.kubernetes.io/instance
+              tag_name: k8s.app.instance
+            - from: pod
+              key: app.kubernetes.io/component
+              tag_name: k8s.app.component
+            - from: pod
+              key: io.opentelemetry.discovery.logs/enabled
+              tag_name: io.opentelemetry.discovery.logs/enabled
+            - from: namespace
+              key: io.opentelemetry.discovery.logs/enabled
+              tag_name: io.opentelemetry.discovery.logs/enabled
+            - from: pod
+              key_regex: io\.opentelemetry\.discovery\.logs\.([^/]+)/enabled
+              tag_name: io.opentelemetry.discovery.logs.$$1/enabled
           metadata:
             - k8s.namespace.name
             - k8s.pod.name
@@ -326,6 +410,9 @@ matches the snapshot with aws and fargate enabled:
       transform/delete_attributes:
         error_mode: ignore
         log_statements:
+          - context: resource
+            statements:
+              - delete_matching_keys(resource.attributes, "^io\\.opentelemetry\\.discovery\\.logs[./]")
           - context: log
             statements:
               - delete_key(log.attributes, "log.file.path")
@@ -577,7 +664,8 @@ matches the snapshot with aws and fargate enabled:
           exporters:
             - otlp_http
           processors:
-            - k8s_attributes
+            - k8s_attributes/logs
+            - filter/excluded_container_logs
             - resource/node
             - resource_detection/env
             - transform/delete_attributes

@@ -239,6 +239,27 @@ extract:
     - tag_name: k8s.app.component
       key: app.kubernetes.io/component
       from: pod
+    {{- if .logsExclusion }}
+    {{- include "opentelemetry-collectors.logsExclusionRules" . | nindent 4 }}
+  annotations:
+    {{- include "opentelemetry-collectors.logsExclusionRules" . | nindent 4 }}
+    {{- end }}
+{{- end }}
+
+{{/*
+The keys of the OpenTelemetry discovery hints that exclude container logs. k8s_attributes reads the pod
+before the namespace and keeps the first value.
+*/}}
+{{- define "opentelemetry-collectors.logsExclusionRules" -}}
+- tag_name: io.opentelemetry.discovery.logs/enabled
+  key: io.opentelemetry.discovery.logs/enabled
+  from: pod
+- tag_name: io.opentelemetry.discovery.logs/enabled
+  key: io.opentelemetry.discovery.logs/enabled
+  from: namespace
+- tag_name: io.opentelemetry.discovery.logs.$$1/enabled
+  key_regex: io\.opentelemetry\.discovery\.logs\.([^/]+)/enabled
+  from: pod
 {{- end }}
 
 {{- define "opentelemetry-collectors.k8sMetadata" -}}
