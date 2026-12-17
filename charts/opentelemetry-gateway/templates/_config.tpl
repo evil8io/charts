@@ -149,7 +149,6 @@ connectors:
       unit: s
       exponential:
         max_size: 160
-    namespace: span.metrics
     aggregation_temporality: AGGREGATION_TEMPORALITY_CUMULATIVE
     metrics_flush_interval: 15s
     metrics_expiration: 5m
