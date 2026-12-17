@@ -146,6 +146,7 @@ noisyUrlPatterns:
   - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$'
   - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$'
   - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$'
+  - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(varz|connz|routez|gatewayz|leafz|subsz|jsz|accountz|accstatz)/?(?:[?#].*)?$'
   - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$'
 
 # -- The span_metrics connector: RED metrics from the spans, exported to Mimir.

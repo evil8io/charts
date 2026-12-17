@@ -212,6 +212,8 @@ processors:
             {{ end }}
             {{ end }}
           )
+        - resource.attributes["k8s.namespace.name"] != nil and span.kind == SPAN_KIND_SERVER and span.attributes["db.system.name"] != nil and IsMatch(span.attributes["network.peer.address"], "^(127\\.|::1$)")
+        - span.kind == SPAN_KIND_CLIENT and IsMatch(span.attributes["server.address"], "^alloy-profile-receiver\\.")
   transform:
     error_mode: ignore
     trace_statements:
