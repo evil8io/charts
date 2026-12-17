@@ -645,6 +645,26 @@ entries:
   opentelemetry-collectors:
   - apiVersion: v2
     appVersion: 0.167.0
+    created: "2026-12-17T20:31:10.648696633Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.2.0
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.0
+    description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of
+      a Kubernetes cluster
+    digest: f89c2e80b19e4c3230a446dd34f43cda6f6e44c47e0cb784212f2c8e9bee987e
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.2.29/opentelemetry-collectors-0.2.29.tgz
+    version: 0.2.29
+  - apiVersion: v2
+    appVersion: 0.167.0
     created: "2026-12-16T14:09:05.2635536Z"
     dependencies:
     - condition: kubeStateMetrics.enabled
@@ -1084,6 +1104,17 @@ entries:
     - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.1.24/opentelemetry-collectors-0.1.24.tgz
     version: 0.1.24
   opentelemetry-gateway:
+  - apiVersion: v2
+    appVersion: 0.167.0
+    created: "2026-12-17T20:31:10.952875664Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: 1c76caf5b1d401aff1289f91717de6de1b87631ab98ec1c97efc6fe1c743fdd1
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.4.1/opentelemetry-gateway-0.4.1.tgz
+    version: 0.4.1
   - apiVersion: v2
     appVersion: 0.167.0
     created: "2026-12-17T13:59:24.066164536Z"
@@ -1807,4 +1838,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-17T13:59:24.066417476Z"
+generated: "2026-12-17T20:31:10.953174794Z"
