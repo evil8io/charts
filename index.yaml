@@ -34,6 +34,25 @@ entries:
   drover:
   - apiVersion: v2
     appVersion: 0.32.1
+    created: "2026-12-18T14:55:56.849119635Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.8
+    description: Tenancy extensions for Rancher
+    digest: d69957c61b5fa02a25707ce5caeaebfed31e936ff6f7b5b3e7aceee4824bd567
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.5/drover-0.39.5.tgz
+    version: 0.39.5
+  - apiVersion: v2
+    appVersion: 0.32.1
     created: "2026-12-14T10:09:58.799477957Z"
     dependencies:
     - condition: projectSync.serviceAccounts.enabled
@@ -288,6 +307,19 @@ entries:
     - https://github.com/evil8io/charts/releases/download/drover-0.18.0/drover-0.18.0.tgz
     version: 0.18.0
   drover-policies:
+  - apiVersion: v2
+    created: "2026-12-18T14:55:57.134692505Z"
+    description: Drover multi-tenancy policies
+    digest: b296d81bc3a51004395a90ef1f73f04cf2cb889c640b51f65dcdfc959e64ef9a
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover-policies
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-policies-0.21.1/drover-policies-0.21.1.tgz
+    version: 0.21.1
   - apiVersion: v2
     created: "2026-12-12T18:00:23.304917349Z"
     description: Drover multi-tenancy policies
@@ -1324,6 +1356,16 @@ entries:
     version: 0.1.0
   opentelemetry-syslog-collector:
   - apiVersion: v2
+    created: "2026-12-18T14:55:57.403774036Z"
+    description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
+      by the opentelemetry-operator
+    digest: c0c47fd1aa7c3ca9c5b8680c97cfd73876194a8c4de5ffb0ea17dda9622b97d1
+    name: opentelemetry-syslog-collector
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-syslog-collector-0.5.42/opentelemetry-syslog-collector-0.5.42.tgz
+    version: 0.5.42
+  - apiVersion: v2
     created: "2026-12-16T14:09:05.71418001Z"
     description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
       by the opentelemetry-operator
@@ -1858,4 +1900,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-18T12:58:43.824146036Z"
+generated: "2026-12-18T14:55:57.404045654Z"
