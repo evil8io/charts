@@ -7,9 +7,9 @@ metadata:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Delete Stale Drover Routes
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: HTTPRoute
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Deletes every drover HTTPRoute in this namespace whose label
       managed.drover.evil8.io/route-revision is not the current route revision.

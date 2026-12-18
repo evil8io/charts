@@ -8,9 +8,9 @@ metadata:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Scope Existing Prometheus Monitors on Project Change
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: PodMonitor, ServiceMonitor
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Sets namespaceSelector.matchNames to the own namespace on every existing
       PodMonitor and ServiceMonitor in a namespace whose annotation

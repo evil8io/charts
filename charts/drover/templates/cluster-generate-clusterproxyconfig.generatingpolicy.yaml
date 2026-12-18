@@ -7,9 +7,9 @@ metadata:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Generate Cluster Proxy Configs
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: ClusterProxyConfig
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Generates an enabled ClusterProxyConfig in the namespace of every Rancher
       cluster object except the local cluster.

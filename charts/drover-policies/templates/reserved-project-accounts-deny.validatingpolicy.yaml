@@ -9,9 +9,9 @@ metadata:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Deny Accounts of the System and Default Projects
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: high
     policies.kyverno.io/subject: Namespace, ServiceAccount, Role, RoleBinding, ClusterRoleBinding
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Denies a Namespace, a ServiceAccount, a Role, a RoleBinding, or a
       ClusterRoleBinding on CREATE and UPDATE when its label

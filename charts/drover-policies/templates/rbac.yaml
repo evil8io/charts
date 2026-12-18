@@ -5,10 +5,10 @@ metadata:
   name: {{ include "drover-policies.fullname" . }}-kyverno-read
   labels:
     {{- include "drover-policies.labels" . | nindent 4 }}
-    rbac.kyverno.io/aggregate-to-admission-controller: "true"
-    rbac.kyverno.io/aggregate-to-background-controller: "true"
     rbac.kyverno.io/aggregate-to-cleanup-controller: "true"
     rbac.kyverno.io/aggregate-to-reports-controller: "true"
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
 rules:
   - apiGroups:
       - ""

@@ -139,9 +139,9 @@ tests:
           value:
             - toEndpoints:
                 - matchLabels:
+                    component: server
                     app.kubernetes.io/name: openbao
                     app.kubernetes.io/instance: drover
-                    component: server
               toPorts:
                 - ports:
                     - port: "8200"

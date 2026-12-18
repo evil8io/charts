@@ -12,9 +12,9 @@ metadata:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Generate Drover Routes
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: HTTPRoute
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Generates an HTTPRoute for every Rancher cluster object. The route sends the
       read paths of that cluster that the API filter answers to the filter, and it
