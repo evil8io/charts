@@ -130,7 +130,6 @@ azure:
   enabled: false
 
 # -- Resource attributes that the transform processor deletes from traces, metrics, and logs.
-# https://grafana.com/docs/opentelemetry/collector/opentelemetry-collector/
 droppedResourceAttributes:
   - container.image.id
   - container.image.repo_digests
@@ -225,7 +224,7 @@ collectors:
       kubernetes.io/os: linux
     tolerations: []
     scrapes:
-      # -- A scrape job of the kube-apiserver, through the kubernetes Service in the default namespace.
+      # -- A scrape job of each kube-apiserver behind the kubernetes Service in the default namespace.
       apiserver:
         enabled: true
         # -- A regex of the kube-apiserver metric names that the cluster collector keeps.
@@ -312,8 +311,6 @@ alloy:
     # -- Label of a pushed profile that contains the IP address of its pod.
     podAddressLabel: k8s.pod.ip
     resources:
-      limits:
-        memory: 300Mi
       requests:
         cpu: 50m
         memory: 300Mi
@@ -339,13 +336,11 @@ alloy:
   profiler:
     enabled: false
     resources:
-      limits:
-        memory: 650Mi
       requests:
         cpu: 50m
         memory: 650Mi
     podSecurityContext: {}
-    # -- The profiler needs the capabilities and the unconfined profiles to attach its eBPF programs.
+    # -- The profiler needs the capabilities and the unconfined profiles to profile the processes of its node.
     securityContext:
       runAsUser: 0
       runAsGroup: 0
@@ -432,8 +427,6 @@ prometheus-node-exporter:
     - --collector.netdev.device-exclude=^lxc.*$
   priorityClassName: system-node-critical
   resources:
-    limits:
-      memory: 50Mi
     requests:
       cpu: 50m
       memory: 50Mi
