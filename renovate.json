@@ -16,16 +16,10 @@
       "versioningTemplate": "semver"
     }
   ],
+  "extends": [
+    "local>evil8io/.github//renovate/automerge-tooling"
+  ],
   "ignorePaths": [
     "charts/**"
-  ],
-  "packageRules": [
-    {
-      "description": "Let a mise release age before Renovate moves the pin",
-      "matchDepNames": [
-        "jdx/mise"
-      ],
-      "minimumReleaseAge": "3 days"
-    }
   ]
 }
