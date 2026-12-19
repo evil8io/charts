@@ -1,3 +1,4 @@
+#!/bin/sh
 set -eu
 
 # systemd reads only the files whose name ends with .conf
