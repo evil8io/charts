@@ -1,0 +1,102 @@
+{{- if .Values.alloy.profileReceiver.enabled }}
+{{- $v := .Values.alloy.profileReceiver }}
+{{- $name := "alloy-profile-receiver" }}
+{{- $config := include "opentelemetry-collectors.alloy.profileReceiver.config" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" . "name" $name) | nindent 4 }}
+data:
+  config.alloy: |
+    {{- $config | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" . "name" $name) | nindent 4 }}
+  {{- with $v.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  # With the default of one pod at a time, the rollout on a large cluster takes longer
+  # than the Helm timeout.
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 25%
+  selector:
+    matchLabels:
+      {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "opentelemetry-collectors.alloy.checksum" (dict "root" . "config" $config) }}
+    spec:
+      serviceAccountName: {{ $name }}
+      {{- include "opentelemetry-collectors.alloy.podFields" (dict "root" . "workload" $v) | nindent 6 }}
+      containers:
+        - name: alloy
+          image: {{ include "opentelemetry-collectors.alloy.image" . | quote }}
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --storage.path=/var/lib/alloy
+            - --server.http.listen-addr=0.0.0.0:12345
+            - --disable-reporting
+            # pyroscope.enrich is an experimental component.
+            - --stability.level=experimental
+          env:
+            {{- include "opentelemetry-collectors.alloy.env" . | nindent 12 }}
+          ports:
+            - name: http-metrics
+              containerPort: 12345
+            - name: pyroscope
+              containerPort: {{ $v.port }}
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http-metrics
+          {{- with $v.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $v.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: storage
+              mountPath: /var/lib/alloy
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: storage
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.alloy.labels" (dict "root" . "name" $name) | nindent 4 }}
+spec:
+  # Each Alloy pod reads only the pods of its node. It drops a profile from a pod on
+  # another node.
+  internalTrafficPolicy: Local
+  selector:
+    {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 4 }}
+  ports:
+    - name: pyroscope
+      port: {{ $v.port }}
+      targetPort: pyroscope
+      appProtocol: http
+{{- end }}

@@ -1,6 +1,6 @@
 # opentelemetry-syslog-collector
 
-Receives syslog messages with [syslog-ng](https://www.syslog-ng.com/) and sends them as logs with the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/).
+Receives syslog messages with [syslog-ng](https://www.syslog-ng.com/) and sends them as logs with the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/). The collector replaces secrets with a known format in the messages with `[REDACTED:<type>]`.
 
 The chart needs the [opentelemetry-operator](https://github.com/open-telemetry/opentelemetry-operator).
 

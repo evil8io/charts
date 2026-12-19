@@ -61,7 +61,7 @@ namespaces:
   - namespace-quotas
   - route-hostname-unique
   - listenerset-hostname-unique
-  - prometheus-monitor-namespaceselector
+  - prometheus-monitor-namespaceselector-scope
   - reserved-project-accounts-deny
 clusterrolebindings:
   - namespace-project-required

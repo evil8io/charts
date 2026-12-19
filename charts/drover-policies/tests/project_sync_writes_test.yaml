@@ -114,12 +114,15 @@ tests:
       - matchRegex:
           path: spec.variables[?(@.name == "roleBindingWrite")].expression
           pattern: '!variables\.platformNamespace && variables\.namespaceProject\.endsWith'
-  - it: denies a change of the spec, the status, or the metadata of a project, except an annotation under managedPrefix
+  - it: denies a change of the spec, the status, or the metadata of a project, except an annotation under managedPrefix and the backing namespace that the Rancher webhook fills
     template: templates/project-sync-writes-managed-only.validatingadmissionpolicy.yaml
     asserts:
       - matchRegex:
           path: spec.variables[?(@.name == "projectUpdate")].expression
-          pattern: 'object\.spec == oldObject\.spec.*object\.status == oldObject\.status[\s\S]*object\.metadata\[k\] == oldObject\.metadata\[k\]'
+          pattern: 'object\.spec == oldObject\.spec.*variables\.projectStatusAllowed[\s\S]*"resourceVersion", "generation"\] \|\|\s+\(k in oldObject\.metadata && object\.metadata\[k\] == oldObject\.metadata\[k\]\)'
+      - matchRegex:
+          path: spec.variables[?(@.name == "projectStatusAllowed")].expression
+          pattern: 'object\.status == oldObject\.status[\s\S]*object\.status\.backingNamespace == object\.metadata\.name[\s\S]*oldObject\.status\.backingNamespace == ""'
   - it: renders nothing when the policy is off
     set:
       policies.project-sync-writes-managed-only.enabled: false

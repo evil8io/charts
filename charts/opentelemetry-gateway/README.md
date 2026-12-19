@@ -4,7 +4,7 @@ With this chart, the [opentelemetry-operator](https://github.com/open-telemetry/
 
 ## Collectors
 
-The chart contains one collector for each of the signals `logs`, `traces`, `metrics`, and `profiles`. For the release name `otel-gateway`, the Service of a collector is `otel-gateway-<signal>-collector`. The four collectors have the same config, so each collector accepts every signal.
+The chart contains one collector for each of the signals `logs`, `traces`, `metrics`, and `profiles`. For the release name `otel-gateway`, the Service of a collector is `otel-gateway-<signal>-collector`. The four collectors have the same config, so each collector accepts every signal. Helm fails the render when the name before `-<signal>-collector` has more than 44 characters. Set `fullnameOverride` to a shorter name.
 
 Each collector has these receivers:
 
@@ -16,6 +16,8 @@ Each collector has these receivers:
 | 3500 | `loki` | Loki push API |
 
 The collectors send the tenant of each request, from its `x-scope-orgid` header, to Loki, Mimir, and Pyroscope. The collectors send the `defaultTenant` value to Tempo as the tenant of every request.
+
+The logs collector replaces secrets with a known format in log messages with `[REDACTED:<type>]`, for example a GitHub token, a JWT, or the password in a URL.
 
 The collectors drop a GET span when one of its URL attributes matches a pattern in `noisyUrlPatterns`. Examples are the spans of health checks and static files. The collectors also derive RED metrics (rate, errors, and duration) from the spans and send them to Mimir. To turn off these span metrics, set `spanMetrics.enabled` to false.
 
@@ -61,13 +63,13 @@ When `ciliumNetworkPolicy.enabled` is true, Helm creates a CiliumNetworkPolicy w
 
 When `networkPolicy.enabled` is true, Helm creates NetworkPolicy objects with the same rules, for a cluster without Cilium. In place of the kube-apiserver rule, every pod in the namespace can connect to TCP ports 443 and 6443 of every destination. The NetworkPolicy objects also allow DNS for every pod in the namespace.
 
-A rule with an empty peer value is left out.
+With an empty `networkPolicyPeers.ingressNamespaces`, the collectors accept connections from every source. With Cilium and an empty `networkPolicyPeers.distributorNamespaces`, the collectors cannot connect to a backend.
 
 ## Values
 
 | Key | Default | Description |
 |---|---|---|
-| `featureGates` | `service.profilesSupport` | Collector feature gates, comma-separated. The profiles pipeline needs `service.profilesSupport`. |
+| `featureGates` | `""` | More collector feature gates, comma-separated. Helm always adds `service.profilesSupport`. |
 | `replicaCount` | `3` | Replicas of each collector when `autoscaling.keda.enabled` is false. |
 | `autoscaling.keda.minReplicas`, `maxReplicas` | `3`, `90` | Replica bounds of each collector. |
 | `autoscaling.keda.targetCPUUtilizationPercentage` | `50` | CPU target, in percent of the CPU request. |
@@ -76,7 +78,7 @@ A rule with an empty peer value is left out.
 | `endpoints.logs`, `traces`, `metrics`, `profiles` | distributor Services in the release namespace | OTLP/HTTP endpoints of the backends. |
 | `selfTelemetry.endpoint` | `""` | OTLP gRPC endpoint (`host:port`) for the spans and metrics of the collectors. When the value is empty, the collectors do not export them. |
 | `selfTelemetry.tracesSampleRatio` | `0.01` | Sample ratio for the root spans of the collectors. |
-| `indexedLabels` | see values.yaml | Resource attributes that Loki indexes as labels. The collectors move these keys from the log records to the resource. They remove every other resource attribute from a profile, except the keys of `profileLabels`. |
+| `indexedLabels` | see values.yaml | Resource attributes that Loki indexes as labels. The collectors move these keys from the log records to the resource. They remove every other resource attribute from a profile, except the keys of `profileLabels`. They also remove `host.name` from a profile that has `k8s.pod.name`. |
 | `profileLabels` | `[service.version]` | More resource attributes that the collectors keep on a profile. |
 | `droppedResourceAttributes` | see values.yaml | Resource attributes that the collectors delete from the traces, metrics, and logs. |
 | `noisyUrlAttributes` | see values.yaml | Span attributes that the collectors compare with `noisyUrlPatterns`. |
@@ -85,5 +87,5 @@ A rule with an empty peer value is left out.
 | `grafanaCloudMetrics.enabled` | `false` | When true, the collectors derive Grafana Cloud host metrics from the spans. |
 | `httpRoute.enabled`, `hostnames`, `parentRefs` | off | HTTPRoute for OTLP/HTTP. |
 | `grpcRoute.enabled`, `hostnames`, `parentRefs` | off | GRPCRoute for OTLP gRPC and OTel Arrow. |
-| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, `4.3.0` | The image needs `kubectl` 1.31 or later. |
+| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, `4.3.2` | The image needs `kubectl` 1.31 or later. |
 | `readinessHook.timeout` | `4m` | Timeout of each `kubectl` call of the readiness hook. |

@@ -10,9 +10,9 @@ metadata:
     {{- include "drover-policies.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Platform Namespace Creation
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: Namespace
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Denies a Namespace that a Rancher user or a ServiceAccount creates with a
       name in the platform namespace list or with a platform prefix. A

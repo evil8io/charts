@@ -22,4 +22,7 @@ spec:
   selector:
     matchLabels:
       {{- include "opentelemetry-syslog-collector.otelOperatorLabels" . | nindent 6 }}
+    matchExpressions:
+      - key: operator.opentelemetry.io/collector-headless-service
+        operator: DoesNotExist
 {{- end }}

@@ -1,7 +1,7 @@
 ---
 apiVersion: v2
 name: node-local-dns
-description: NodeLocal DNSCache on each node, for traffic that a Cilium local redirect policy sends to it
+description: NodeLocal DNSCache on each Linux node, for Cilium local redirect mode
 type: application
-version: 0.2.1
+version: 0.2.3
 appVersion: "1.26.8"

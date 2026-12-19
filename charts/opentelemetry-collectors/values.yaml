@@ -1,12 +1,11 @@
 ---
-# -- Name part of the object names. The collectors are named <fullname>-<collector>.
 nameOverride: ""
 fullnameOverride: ""
 
 # -- Name of the cluster, the k8s.cluster.name resource attribute of every signal.
 clusterName: ""
 
-# -- Collector image of the node, cluster, and events collectors. An empty tag selects the chart appVersion.
+# -- Image of the node, cluster, and events collectors.
 image:
   repository: otel/opentelemetry-collector-k8s
   tag: ""
@@ -14,46 +13,39 @@ image:
 # -- Feature gates of every collector, comma-separated.
 featureGates: ""
 
-# -- The OTLP/HTTP exporter of every collector.
 exporter:
   # -- OTLP/HTTP endpoint, for example an OpenTelemetry gateway.
   endpoint: ""
-  # -- Value of the X-Scope-OrgID header. An empty value sends no header.
+  # -- Value of the X-Scope-OrgID header.
   tenant: ""
   insecureSkipVerify: false
-  # -- Basic auth of the endpoint. An empty username sends no auth.
   basicAuth:
     username: ""
     password: ""
 
 selfTelemetry:
-  # -- OTLP gRPC endpoint (host:port) for the spans and metrics of the collectors. The node
-  # collector reports to itself. An empty value disables the export on every collector.
+  # -- OTLP gRPC endpoint (host:port) for the spans and metrics of the collectors.
   endpoint: ""
   # -- Sample ratio for the root spans of the collectors.
   tracesSampleRatio: 0.01
 
 # -- Static resource attributes, inserted on every signal of the node, cluster, and events
-# collectors. Use them on a platform without a resource detector.
+# collectors.
 resourceAttributes: {}
 
-# -- The target allocator of the node and cluster collectors.
 targetAllocator:
   image:
     repository: ghcr.io/open-telemetry/opentelemetry-operator/target-allocator
     tag: "v0.165.0"
   scrapeInterval: 30s
 
-# -- Platform settings for AWS.
 aws:
-  # -- Adds the eks resource detector to the node, cluster, and events collectors.
+  # -- Adds the eks resource detector. The cloudwatch collector also needs aws.enabled to be true.
   enabled: false
   # -- IAM role for the ServiceAccounts of the node, cluster, and events collectors (IRSA).
-  # The eks detector calls ec2:DescribeInstances.
   roleArn: ""
   fargate:
-    # -- Keeps the collectors off the Fargate nodes, and moves the kubelet scrapes of the
-    # Fargate nodes to the cluster collector.
+    # -- Keeps the collectors and the Alloy DaemonSets off the Fargate nodes.
     enabled: false
     # -- The node label of the Fargate nodes.
     nodeSelector:
@@ -64,8 +56,7 @@ aws:
     image:
       repository: otel/opentelemetry-collector-contrib
       tag: ""
-    # -- IAM role for the ServiceAccount of the cloudwatch collector (IRSA). The receiver calls
-    # logs:FilterLogEvents, and logs:DescribeLogGroups for an autodiscover entry of logGroups.
+    # -- IAM role for the cloudwatch collector (IRSA).
     roleArn: ""
     region: ""
     pollInterval: 1m
@@ -90,19 +81,18 @@ aws:
       size: 1Gi
       className: ""
     fileStorage:
-      # -- Cap of each bbolt file in bytes. Keep it at a quarter of the storage size, because
-      # the compaction writes a second copy of the file.
+      # -- Maximum size of each storage file, in bytes.
       maxSize: 268435456
     sources:
       # -- The control plane log group of an EKS cluster, /aws/eks/<cluster>/cluster.
       controlPlane:
         enabled: true
         logGroup: ""
-      # -- The Fargate pod log group, /aws/eks/<cluster>/fargate.
+      # -- The Fargate pod log group, for example /aws/eks/<cluster>/fargate.
       fargate:
         enabled: true
         logGroup: ""
-      # -- A CloudFront standard log group. CloudFront logs go to us-east-1.
+      # -- A CloudFront standard log group. The log group is in us-east-1.
       cloudfront:
         enabled: false
         logGroup: ""
@@ -118,10 +108,10 @@ aws:
             - GeoLite2-Country
           image:
             repository: curlimages/curl
-            tag: "8.23.0"
-    # -- Other log groups, one receiver and one pipeline per key. An entry has either a name,
-    # or a prefix or a pattern with a limit. The pattern is a case-sensitive substring.
-    # streams.names and streams.prefixes filter the log streams.
+            tag: "8.24.0"
+    # -- Other log groups, one entry per key. An entry contains either a name, or a prefix or a
+    # pattern. An entry with a prefix or a pattern can also contain a limit. The pattern is a
+    # case-sensitive substring. Set streams.names or streams.prefixes to filter the log streams.
     # logGroups:
     #   app:
     #     name: /aws/app
@@ -135,14 +125,27 @@ aws:
     # -- Deep-merged on top of the cloudwatch collector config.
     configOverrides: {}
 
-# -- Platform settings for Azure.
 azure:
   # -- Adds the aks and azure resource detectors to the node, cluster, and events collectors.
   enabled: false
 
+# -- Resource attributes that the transform processor deletes from traces, metrics, and logs.
+droppedResourceAttributes:
+  - container.image.id
+  - container.image.repo_digests
+  - host.ip
+  - host.mac
+  - k8s.pod.start_time
+  - k8s.pod.uid
+  - os.build_id
+  - process.command_args
+  - process.command_line
+  - process.executable.path
+  - process.parent_pid
+  - process.pid
+
 collectors:
-  # -- The node collector, a DaemonSet. It receives OTLP from the pods of its node, reads the
-  # container logs, and scrapes the kubelet and the pods of its node.
+  # -- The node collector, a DaemonSet.
   node:
     enabled: true
     resources:
@@ -162,20 +165,36 @@ collectors:
     # -- The container logs of the node, from /var/log/pods.
     logs:
       enabled: true
-    # -- The kubelet metrics of the node.
+    # -- The spans that the node collector receives.
+    traces:
+      # -- Span attributes that the filter/drop_noisy_trace_urls processor compares with noisyUrlPatterns.
+      noisyUrlAttributes:
+        - http.route
+        - http.target
+        - url.path
+        - http.url
+        - url.full
+      # -- Regular expressions (RE2). The filter drops a GET span when an attribute of
+      # noisyUrlAttributes matches one of them.
+      noisyUrlPatterns:
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/is_?(ready|alive)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(health(z|y|check|-check|_check)?|livez|readyz|startupz)(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(live|liveness|ready|readiness|startup|started|alive)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/actuator(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/internal/(health|status)z?(/[^?#]*)?/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(varz|connz|routez|gatewayz|leafz|subsz|jsz|accountz|accstatz)/?(?:[?#].*)?$'
+        - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$'
     kubelet:
       enabled: true
-    # -- The cAdvisor metrics of the node.
     cadvisor:
       enabled: true
     fileStorage:
-      # -- Cap of each bbolt file in bytes, on the node root volume.
+      # -- Maximum size of each storage file, in bytes, on the node root volume.
       maxSize: 1073741824
-    # -- The per-node target allocator. It scrapes every ServiceMonitor, PodMonitor, Probe, and
-    # ScrapeConfig without the labels of collectors.cluster.targetAllocator.matchLabels.
+    # -- The per-node target allocator.
     targetAllocator:
       enabled: true
-      # -- Resources of the target allocator pod.
       resources:
         limits:
           memory: 512Mi
@@ -185,7 +204,7 @@ collectors:
     # -- Deep-merged on top of the node collector config.
     configOverrides: {}
 
-  # -- The cluster collector, a StatefulSet. It scrapes the cluster-wide targets.
+  # -- The cluster collector, a StatefulSet.
   cluster:
     enabled: true
     replicas: 3
@@ -205,15 +224,14 @@ collectors:
       kubernetes.io/os: linux
     tolerations: []
     scrapes:
-      # -- A static scrape job of the kube-apiserver, through the kubernetes Service in the default namespace.
+      # -- A scrape job of each kube-apiserver behind the kubernetes Service in the default namespace.
       apiserver:
         enabled: true
-        # -- A regex of the metric names that the kube-apiserver job keeps. Empty keeps every name.
+        # -- A regex of the kube-apiserver metric names that the cluster collector keeps.
         metricAllowlist: ""
-    # -- The target allocator with consistent hashing over the replicas.
+    # -- The target allocator. It assigns each target to one replica.
     targetAllocator:
       enabled: true
-      # -- Resources of the target allocator pod.
       resources:
         limits:
           memory: 512Mi
@@ -229,8 +247,7 @@ collectors:
     # -- Deep-merged on top of the cluster collector config.
     configOverrides: {}
 
-  # -- The events collector, a StatefulSet with one replica. It watches the Kubernetes events
-  # and sends them as logs with the service name kubernetes-events.
+  # -- The events collector, a StatefulSet with one replica.
   events:
     enabled: true
     resources:
@@ -257,24 +274,79 @@ collectors:
     # -- Deep-merged on top of the events collector config.
     configOverrides: {}
 
-  # -- The profiler collector, a DaemonSet with the eBPF profiler distribution. It sends
-  # profiles to exporter.endpoint.
-  profiler:
+alloy:
+  # -- Image of the two Alloy DaemonSets.
+  image:
+    repository: grafana/alloy
+    tag: v1.22.1
+  pyroscope:
+    # -- URL of Pyroscope, for example https://pyroscope.example.com.
+    endpoint: ""
+    # -- Value of the X-Scope-OrgID header.
+    tenant: ""
+    insecureSkipVerify: false
+    basicAuth:
+      username: ""
+      password: ""
+  # -- Static labels of every profile, next to k8s.cluster.name. A label of the pod with the same name is
+  # replaced by the static label.
+  externalLabels: {}
+  # -- Keys of the pod annotations resource.opentelemetry.io/<key> that are added to a profile as a label.
+  resourceAnnotations:
+    - deployment.environment
+    - deployment.environment.name
+  # -- Node selector requirements of the two DaemonSets.
+  # nodeAffinity:
+  #   - key: example.com/node-pool
+  #     operator: NotIn
+  #     values:
+  #       - gateway
+  nodeAffinity: []
+
+  # -- The profile receiver, a DaemonSet.
+  profileReceiver:
     enabled: false
-    image:
-      repository: otel/opentelemetry-collector-ebpf-profiler
-      tag: ""
+    # -- Port of the Service and of the pods for the Pyroscope SDKs.
+    port: 4040
+    # -- Label of a pushed profile that contains the IP address of its pod.
+    podAddressLabel: k8s.pod.ip
     resources:
       requests:
         cpu: 50m
-        memory: 250Mi
+        memory: 300Mi
     podSecurityContext: {}
-    # -- The profiler needs the capabilities and the unconfined profiles to attach its eBPF programs.
+    securityContext:
+      runAsUser: 473
+      runAsGroup: 473
+      runAsNonRoot: true
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+      capabilities:
+        drop:
+          - ALL
+    priorityClassName: system-node-critical
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations:
+      - operator: Exists
+
+  # -- The profiler, a DaemonSet in the host PID namespace.
+  profiler:
+    enabled: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 650Mi
+    podSecurityContext: {}
+    # -- The profiler needs the capabilities and the unconfined profiles to profile the processes of its node.
     securityContext:
       runAsUser: 0
       runAsGroup: 0
       privileged: false
       allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
       seccompProfile:
         type: Unconfined
       appArmorProfile:
@@ -292,24 +364,18 @@ collectors:
           - DAC_READ_SEARCH
           - SYSLOG
           - CHECKPOINT_RESTORE
-          - IPC_LOCK
     priorityClassName: system-node-critical
     nodeSelector:
       kubernetes.io/os: linux
     tolerations:
       - operator: Exists
-    # -- Deep-merged on top of the profiler collector config.
-    configOverrides: {}
 
-# -- The kube-state-metrics subchart. Its values are under the key kube-state-metrics.
 kubeStateMetrics:
   enabled: false
 
-# -- The prometheus-node-exporter subchart. Its values are under the key prometheus-node-exporter.
 nodeExporter:
   enabled: false
 
-# -- CiliumNetworkPolicy for the collectors.
 ciliumNetworkPolicy:
   enabled: false
 
@@ -319,6 +385,9 @@ networkPolicy:
 
 kube-state-metrics:
   fullnameOverride: kube-state-metrics
+  # k8s_attributes reads the service.name of the pod from this annotation, not from the release name.
+  podAnnotations:
+    resource.opentelemetry.io/service.name: kube-state-metrics
   releaseLabel: true
   prometheusScrape: false
   metricLabelsAllowlist:
@@ -339,6 +408,9 @@ kube-state-metrics:
 
 prometheus-node-exporter:
   fullnameOverride: node-exporter
+  # k8s_attributes reads the service.name of the pod from this annotation, not from the release name.
+  podAnnotations:
+    resource.opentelemetry.io/service.name: node-exporter
   releaseLabel: true
   podLabels:
     jobLabel: node-exporter
@@ -351,10 +423,10 @@ prometheus-node-exporter:
     - --collector.ethtool
     - --collector.ethtool.device-include=^(ens|eth).*$
     - --collector.ethtool.metrics-include=^.*_exceeded$
+    - --collector.netclass.ignored-devices=^lxc.*$
+    - --collector.netdev.device-exclude=^lxc.*$
   priorityClassName: system-node-critical
   resources:
-    limits:
-      memory: 50Mi
     requests:
       cpu: 50m
       memory: 50Mi

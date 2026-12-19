@@ -19,7 +19,7 @@ specs:
       - toEntities:
           - all
   {{- end }}
-  {{- range $key := list "cluster" "events" "profiler" }}
+  {{- range $key := list "cluster" "events" }}
   {{- if (index $.Values.collectors $key).enabled }}
   - description: {{ $fullname }}-{{ $key }}-collector
     endpointSelector:
@@ -42,6 +42,10 @@ specs:
           - ports:
               - port: "443"
                 protocol: TCP
+              {{- if ne (include "opentelemetry-collectors.exporterPort" .) "443" }}
+              - port: {{ include "opentelemetry-collectors.exporterPort" . | quote }}
+                protocol: TCP
+              {{- end }}
       {{- if .Values.collectors.node.enabled }}
       - toEndpoints:
           - matchLabels:
@@ -51,5 +55,32 @@ specs:
               - port: "4317"
                 protocol: TCP
       {{- end }}
+  {{- end }}
+  {{- if .Values.alloy.profileReceiver.enabled }}
+  - description: alloy-profile-receiver
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: alloy-profile-receiver
+    ingress:
+      - fromEntities:
+          - cluster
+        toPorts:
+          - ports:
+              - port: {{ .Values.alloy.profileReceiver.port | quote }}
+                protocol: TCP
+    egress:
+      - toEntities:
+          - all
+    {{- include "opentelemetry-collectors.alloy.metadataEgressDeny" . | nindent 4 }}
+  {{- end }}
+  {{- if .Values.alloy.profiler.enabled }}
+  - description: alloy-profiler
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: alloy-profiler
+    egress:
+      - toEntities:
+          - all
+    {{- include "opentelemetry-collectors.alloy.metadataEgressDeny" . | nindent 4 }}
   {{- end }}
 {{- end }}

@@ -138,6 +138,11 @@ processors:
           - set(log.body, log.cache["object.reason"]) where log.cache["object.note"] == nil and log.cache["object.reason"] != nil
           - set(log.body, "") where log.cache["object.note"] == nil and log.cache["object.reason"] == nil
 
+  transform/mask_secrets:
+    {{- include "opentelemetry-collectors.secretMask" . | nindent 4 }}
+  transform:
+    {{- include "opentelemetry-collectors.transform" (dict "root" . "signals" (list "logs")) | nindent 4 }}
+
 service:
   extensions:
     - file_storage
@@ -153,6 +158,7 @@ service:
       processors:
         - resource/k8s_cluster_name
         - transform/kubernetes_events
+        - transform/mask_secrets
         - batch
         - groupbyattrs
         - k8s_attributes
@@ -162,6 +168,7 @@ service:
         {{- if $global }}
         - resource/global
         {{- end }}
+        - transform
       exporters:
         - otlp_http
 {{- end }}

@@ -25,6 +25,12 @@ tests:
         equal:
           path: spec.mode
           value: daemonset
+  - it: replaces a node collector pod only when the pod is deleted
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.daemonSetUpdateStrategy.type
+          value: OnDelete
   - it: names the ServiceAccount opentelemetry-node
     asserts:
       - template: templates/node/rbac.yaml
@@ -153,6 +159,34 @@ tests:
           content:
             action: drop
             regex: fargate
+  - it: keeps only the node of the collector pod in the kubelet scrapes when collectors.node.targetAllocator.enabled is false
+    set:
+      collectors.node.targetAllocator.enabled: false
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[0].relabel_configs
+          content:
+            action: keep
+            source_labels:
+              - __meta_kubernetes_node_name
+            regex: ${env:OTEL_K8S_NODE_NAME}
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[1].relabel_configs
+          content:
+            action: keep
+            source_labels:
+              - __meta_kubernetes_node_name
+            regex: ${env:OTEL_K8S_NODE_NAME}
+  - it: does not filter the kubelet scrapes by node when the target allocator is enabled
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.receivers.prometheus.config.scrape_configs[0].relabel_configs
+          any: true
+          content:
+            action: keep
   - it: detects k8s_api without aws
     asserts:
       - template: templates/node/opentelemetrycollector.yaml
@@ -310,8 +344,73 @@ tests:
               - k8s_attributes
               - resource/node
               - resource_detection/env
+              - transform
             exporters:
               - otlp_http
+  - it: moves the scrape job aside before k8s_attributes only for the scraped metrics
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.metrics.receivers
+          value:
+            - otlp
+            - otelarrow
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines["metrics/scrape"]
+          value:
+            receivers:
+              - prometheus
+            processors:
+              - transform/scrape_job_aside
+              - k8s_attributes
+              - transform/scrape_job_fallback
+              - resource/node
+              - resource_detection/env
+              - batch
+              - transform
+            exporters:
+              - otlp_http
+  - it: drops a GET span with a noisy URL before the other trace processors
+    set:
+      collectors.node.traces.noisyUrlAttributes:
+        - url.path
+      collectors.node.traces.noisyUrlPatterns:
+        - ^/healthz$
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.traces.processors[0]
+          value: filter/drop_noisy_trace_urls
+      - template: templates/node/opentelemetrycollector.yaml
+        matchRegex:
+          path: spec.config.processors["filter/drop_noisy_trace_urls"].traces.span[1]
+          pattern: 'IsMatch\(span\.attributes\["url\.path"\], "\^/healthz\$"\)'
+  - it: runs the shared statements of the gateway last in each pipeline
+    set:
+      droppedResourceAttributes:
+        - process.pid
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.traces.processors[5]
+          value: transform
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors.transform.trace_statements[0].statements
+          content: delete_key(resource.attributes, "process.pid")
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors.transform.log_statements[0].statements
+          content: delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.processors.transform.profile_statements[0].statements
+          content: delete_key(resource.attributes, "process.pid")
+      - template: templates/node/opentelemetrycollector.yaml
+        notContains:
+          path: spec.config.processors.transform.metric_statements[0].statements
+          content: delete_key(resource.attributes, "host.name") where (resource.attributes["k8s.pod.name"] != nil)
   - it: merges configOverrides into spec.config
     set:
       collectors.node.configOverrides:
@@ -352,3 +451,130 @@ tests:
           value:
             cloud.availability_zone:
               enabled: true
+  - it: sets the severity number of a NATS server line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d+\\] (?:\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+ )?\\[(?P<level>TRC|DBG|INF|WRN|ERR|FTL)\\](?:\\s|$)"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of a MongoDB line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\{\"t\":\\{\"\\$date\":\"[^\"]+\"\\},\"s\":\"(?P<level>[FEWI]|D[1-5])\""), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|d[1-5]|debu|dbg|dbug|finer|20|\\.)$")'
+  - it: sets the severity number of a Valkey line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\d+:[XCSM] \\d{1,2} [A-Z][a-z]{2} \\d{4} \\d{2}:\\d{2}:\\d{2}\\.\\d{3} (?P<level>[.*#-]) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG) where IsMatch(log.cache["level"], "(?i)^(debug[1-5]?|d[1-5]|debu|dbg|dbug|finer|20|\\.)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_DEBUG2) where IsMatch(log.cache["level"], "(?i)^(fine|-)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_INFO2) where IsMatch(log.cache["level"], "(?i)^(notice|\\*)$")'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_WARN) where IsMatch(log.cache["level"], "(?i)^(w|warn|warning|wrn|40|\\#)$")'
+  - it: sets the severity number of a RabbitMQ line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^(?:\\x1b\\[[\\d;]*m)?\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+[+-]\\d{2}:\\d{2} \\[(?P<level>debug|info|notice|warning|error|critical|alert|emergency)\\] <"), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of an Apache Kafka line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3}\\] (?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL) "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+  - it: sets the severity number of a MariaDB line
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'merge_maps(log.cache, ExtractPatterns(log.body, "^\\d{4}-\\d{2}-\\d{2}[ T] ?\\d{1,2}:\\d{2}:\\d{2}(?:\\.\\d+Z?)?(?:[+-]\\d{2}:\\d{2})? (?:\\d+ )?\\[(?P<level>ERROR|Warning|Note|System)\\] "), "insert") where log.cache["level"] == nil and log.severity_number == SEVERITY_NUMBER_UNSPECIFIED and IsString(log.body)'
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/log_severity"].log_statements[0].statements
+          content: 'set(log.severity_number, SEVERITY_NUMBER_INFO) where IsMatch(log.cache["level"], "(?i)^(i|info|inf|information|informational|log|note|system|http|30)$")'
+  - it: drops the container logs of an excluded pod directly after the lookup of its metadata
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[0]
+          value: k8s_attributes/logs
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[1]
+          value: filter/excluded_container_logs
+  - it: reads the exclusion keys from the pod before the namespace
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.processors["k8s_attributes/logs"].extract.annotations
+          value:
+            - tag_name: io.opentelemetry.discovery.logs/enabled
+              key: io.opentelemetry.discovery.logs/enabled
+              from: pod
+            - tag_name: io.opentelemetry.discovery.logs/enabled
+              key: io.opentelemetry.discovery.logs/enabled
+              from: namespace
+            - tag_name: io.opentelemetry.discovery.logs.$$1/enabled
+              key_regex: io\.opentelemetry\.discovery\.logs\.([^/]+)/enabled
+              from: pod
+  - it: reads the exclusion keys also from the labels
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["k8s_attributes/logs"].extract.labels
+          content:
+            tag_name: io.opentelemetry.discovery.logs/enabled
+            key: io.opentelemetry.discovery.logs/enabled
+            from: namespace
+  - it: does not read the exclusion keys for the other signals
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors.k8s_attributes.extract.annotations
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines.traces.processors
+          content: k8s_attributes
+  - it: does not render the exclusion when collectors.node.logs.enabled is false
+    set:
+      collectors.node.logs.enabled: false
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors["k8s_attributes/logs"]
+      - template: templates/node/opentelemetrycollector.yaml
+        notExists:
+          path: spec.config.processors["filter/excluded_container_logs"]
+      - template: templates/node/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.processors[0]
+          value: k8s_attributes
+  - it: masks the secrets in the log messages
+    asserts:
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines.logs.processors
+          content: transform/mask_secrets
+      - template: templates/node/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/mask_secrets"].log_statements[0].statements
+          content: 'replace_pattern(log.body, "gh[pousr]_[A-Za-z0-9]{36}\\b", "[REDACTED:github-token]")'

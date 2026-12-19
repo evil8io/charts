@@ -8,9 +8,9 @@ metadata:
     {{- include "drover.labels" . | nindent 4 }}
   annotations:
     policies.kyverno.io/title: Project Display Name Unique
-    policies.kyverno.io/category: Multi-Tenancy
-    policies.kyverno.io/severity: medium
     policies.kyverno.io/subject: Project
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/category: Multi-Tenancy
     policies.kyverno.io/description: >-
       Denies the create or the rename of a Rancher Project when another Project
       of the same cluster has the same display name. Kyverno ignores the case of

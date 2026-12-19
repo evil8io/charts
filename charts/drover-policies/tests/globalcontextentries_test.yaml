@@ -62,7 +62,7 @@ tests:
       policies.namespace-quotas.enabled: false
       policies.route-hostname-unique.enabled: false
       policies.listenerset-hostname-unique.enabled: false
-      policies.prometheus-monitor-namespaceselector.enabled: false
+      policies.prometheus-monitor-namespaceselector-scope.enabled: false
       policies.reserved-project-accounts-deny.enabled: false
     asserts:
       - hasDocuments:

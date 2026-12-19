@@ -1,0 +1,309 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "autoscaling": {
+      "additionalProperties": false,
+      "properties": {
+        "keda": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "maxReplicas": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minReplicas": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "targetCPUUtilizationPercentage": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "targetMemoryUtilizationPercentage": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "ciliumNetworkPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "configOverrides": {
+      "type": "object"
+    },
+    "defaultTenant": {
+      "type": "string"
+    },
+    "deploymentUpdateStrategy": {
+      "type": "object"
+    },
+    "droppedResourceAttributes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "endpoints": {
+      "additionalProperties": false,
+      "properties": {
+        "logs": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "string"
+        },
+        "profiles": {
+          "type": "string"
+        },
+        "traces": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "featureGates": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "global": {
+      "type": "object"
+    },
+    "grafanaCloudMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "grpcRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "hostnames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "parentRefs": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "httpRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "hostnames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "parentRefs": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "image": {
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "indexedLabels": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "networkPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "networkPolicyPeers": {
+      "additionalProperties": false,
+      "properties": {
+        "distributorNamespaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ingressNamespaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "selfTelemetry": {
+          "additionalProperties": false,
+          "properties": {
+            "namespace": {
+              "type": "string"
+            },
+            "podLabels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "nodeSelector": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "noisyUrlAttributes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "noisyUrlPatterns": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "podDisruptionBudget": {
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "type": "object"
+    },
+    "profileLabels": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "readinessHook": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "additionalProperties": false,
+          "properties": {
+            "repository": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "resources": {
+          "type": "object"
+        },
+        "securityContext": {
+          "type": "object"
+        },
+        "timeout": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "replicaCount": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "resources": {
+      "type": "object"
+    },
+    "securityContext": {
+      "type": "object"
+    },
+    "selfTelemetry": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        },
+        "tracesSampleRatio": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "spanMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "extraDimensions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "tolerations": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "title": "opentelemetry-gateway values",
+  "type": "object"
+}

@@ -5,9 +5,10 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "coredns.labels" . | nindent 4 }}
-    {{- with .Values.deploymentAnnotations }}
+  {{- with .Values.deploymentAnnotations }}
+  annotations:
     {{- toYaml . | nindent 4 }}
-    {{- end }}
+  {{- end }}
 spec:
   progressDeadlineSeconds: 600
   {{- $replicas := .Values.replicaCount }}

@@ -14,6 +14,8 @@ metadata:
   {{- end }}
 spec:
   mode: daemonset
+  daemonSetUpdateStrategy:
+    type: OnDelete
   serviceAccount: {{ $name }}
   image: {{ include "opentelemetry-collectors.image" (dict "root" . "image" .Values.image) | quote }}
   args:

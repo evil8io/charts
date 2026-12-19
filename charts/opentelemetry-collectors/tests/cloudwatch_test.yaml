@@ -182,3 +182,22 @@ tests:
       - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
         matchSnapshot:
           path: spec.config
+  - it: masks the secrets in the messages of a log group
+    set:
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.enabled: false
+      aws.cloudwatch.sources.fargate.enabled: false
+      aws.cloudwatch.logGroups:
+        extra:
+          name: /extra
+    asserts:
+      - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines["logs/extra"].processors
+          content: transform/mask_secrets
+      - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.processors["transform/mask_secrets"].log_statements[0].statements
+          content: 'replace_pattern(log.body, "gh[pousr]_[A-Za-z0-9]{36}\\b", "[REDACTED:github-token]")'

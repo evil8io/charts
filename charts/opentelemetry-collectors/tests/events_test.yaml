@@ -69,3 +69,11 @@ tests:
     asserts:
       - matchSnapshot:
           path: spec.config
+  - it: masks the secrets in the event messages
+    asserts:
+      - contains:
+          path: spec.config.service.pipelines["logs/k8sevents"].processors
+          content: transform/mask_secrets
+      - contains:
+          path: spec.config.processors["transform/mask_secrets"].log_statements[0].statements
+          content: 'replace_pattern(log.body, "gh[pousr]_[A-Za-z0-9]{36}\\b", "[REDACTED:github-token]")'

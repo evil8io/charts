@@ -77,7 +77,7 @@ policies:
     enabled: true
   listenerset-hostname-unique:
     enabled: true
-  prometheus-monitor-namespaceselector:
+  prometheus-monitor-namespaceselector-scope:
     enabled: true
   generated-objects-protected:
     enabled: true

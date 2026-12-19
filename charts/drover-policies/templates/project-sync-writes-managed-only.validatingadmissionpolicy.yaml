@@ -182,13 +182,20 @@ spec:
         {{ $accountProject }} in variables.labels && variables.labels[{{ $accountProject }}] == "true" &&
         "field.cattle.io/creatorId" in variables.annotations &&
         variables.annotations["field.cattle.io/creatorId"] == request.userInfo.username
+    - name: projectStatusAllowed
+      expression: >-
+        (has(object.status) == has(oldObject.status) && (!has(object.status) || object.status == oldObject.status)) ||
+        (has(object.status) && has(object.status.backingNamespace) && object.status.backingNamespace == object.metadata.name &&
+          (!has(oldObject.status) || !has(oldObject.status.backingNamespace) || oldObject.status.backingNamespace == "") &&
+          object.status.all(k, k == "backingNamespace" || (has(oldObject.status) && k in oldObject.status && object.status[k] == oldObject.status[k])) &&
+          (!has(oldObject.status) || oldObject.status.all(k, k == "backingNamespace" || k in object.status)))
     - name: projectUpdate
       expression: >-
         has(object.spec) == has(oldObject.spec) && (!has(object.spec) || object.spec == oldObject.spec) &&
-        has(object.status) == has(oldObject.status) && (!has(object.status) || object.status == oldObject.status) &&
-        object.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] ||
+        variables.projectStatusAllowed &&
+        object.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion", "generation"] ||
           (k in oldObject.metadata && object.metadata[k] == oldObject.metadata[k])) &&
-        oldObject.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion"] || k in object.metadata) &&
+        oldObject.metadata.all(k, k in ["labels", "annotations", "managedFields", "resourceVersion", "generation"] || k in object.metadata) &&
         variables.changedLabels.size() == 0 &&
         variables.changedAnnotations.all(k, k.startsWith({{ toJson .Values.managedPrefix }}))
   validations:
