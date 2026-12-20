@@ -89,15 +89,17 @@ services:
 {{- end -}}
 {{- end }}
 
-{{- /* CEL: true while each entry in .names that Helm renders is loaded, else false. Renders "" when Helm renders none of them, because Kyverno never loads an entry that does not exist. */ -}}
-{{- define "drover-policies.entriesLoaded" -}}
-{{- $terms := list -}}
-{{- range .names -}}
-{{- if include "drover-policies.gceEnabled" (dict "root" $.root "name" .) -}}
-{{- $terms = append $terms (printf "(globalContext.Get(\"drover-%s\", \"\") == null ? false : true)" .) -}}
+{{- /* CEL: the objects of the entry .name. Kyverno lists them from the API server while it did not load the entry. Renders [] when Helm does not render the entry, because a consumer turns off the entry of a kind that the cluster does not serve. */ -}}
+{{- define "drover-policies.gceRead" -}}
+{{- if include "drover-policies.gceEnabled" . -}}
+{{- $spec := index (include "drover-policies.gceResources" .root | fromYaml) .name -}}
+{{- $entry := printf "drover-%s" .name | quote -}}
+{{- $apiVersion := $spec.version -}}
+{{- if $spec.group }}{{ $apiVersion = printf "%s/%s" $spec.group $spec.version }}{{ end -}}
+globalContext.Get({{ $entry }}, "") == null ? dyn(resource.List({{ $apiVersion | quote }}, {{ $spec.resource | quote }}, "")).items : globalContext.Get({{ $entry }}, "")
+{{- else -}}
+[]
 {{- end -}}
-{{- end -}}
-{{- join " && " $terms -}}
 {{- end }}
 
 {{- /* CEL: the project annotation of the namespace object that the CEL expression in . names, or "". */ -}}

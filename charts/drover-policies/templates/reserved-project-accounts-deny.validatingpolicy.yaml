@@ -55,7 +55,7 @@ spec:
         has(object.metadata.labels) && {{ $tenantProject }} in object.metadata.labels
   variables:
     - name: nsAll
-      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "namespaces") }}'
     {{- include "drover-policies.projectVariables" (dict "ns" "object") | nindent 4 }}
     {{- include "drover-policies.excludedProjectVariables" . | nindent 4 }}
     - name: project

@@ -54,7 +54,7 @@ tests:
                 - projects
       - equal:
           path: spec.variables[0].expression
-          value: 'globalContext.Get("drover-projects", "") == null ? [] : globalContext.Get("drover-projects", "")'
+          value: 'globalContext.Get("drover-projects", "") == null ? dyn(resource.List("management.cattle.io/v3", "projects", "")).items : globalContext.Get("drover-projects", "")'
   - it: skips the project-sync service user and the updates that keep the display name
     set:
       projectPolicy.uniqueDisplayName: true

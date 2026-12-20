@@ -15,7 +15,7 @@ the tenants.
 
 | Policy | Kind | Rule |
 |---|---|---|
-| `drover.namespace-project-assign`, `drover.namespace-project-required` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. While the cluster role bindings are not loaded, Kyverno denies a new namespace without a project, except for a cluster administrator. |
+| `drover.namespace-project-assign`, `drover.namespace-project-required` | MutatingPolicy, ValidatingPolicy | Kyverno adds a new namespace of a tenant to the Rancher project of the tenant. When the tenant has more than one project, Kyverno denies the request. The deny message contains the projects to choose from. |
 | `drover.namespace-quotas.<revision>` | GeneratingPolicy | Kyverno generates a ResourceQuota and a LimitRange in every namespace of a tenant. |
 | `drover.namespace-synced-metadata-protected` | ValidatingPolicy | A tenant cannot change the labels and the annotations that the drover project sync copies from a project to its namespaces. |
 | `drover.namespace-platform-metadata` | MutatingPolicy | Kyverno sets the platform labels and annotations on every platform namespace. |

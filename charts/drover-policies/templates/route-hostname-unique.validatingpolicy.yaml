@@ -1,5 +1,4 @@
 {{- if (index .Values.policies "route-hostname-unique").enabled }}
-{{- $entriesLoaded := include "drover-policies.entriesLoaded" (dict "root" . "names" (list "httproutes" "grpcroutes" "tlsroutes" "services")) }}
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -23,10 +22,6 @@ metadata:
       of the namespace, and it blocks every Gateway-parented route when the
       annotation does not name a project of this cluster, or while the cluster
       id is not known. Service-parented (GAMMA) routes are exempt.
-      {{- if $entriesLoaded }}
-      It also blocks a Gateway-parented route in a namespace of a project while
-      a GlobalContextEntry of the routes or the Services is not loaded.
-      {{- end }}
 spec:
   evaluation:
     background:
@@ -48,20 +43,15 @@ spec:
           - tlsroutes
   variables:
     - name: nsAll
-      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "namespaces") }}'
     - name: httproutesAll
-      expression: 'globalContext.Get("drover-httproutes", "") == null ? [] : globalContext.Get("drover-httproutes", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "httproutes") }}'
     - name: grpcroutesAll
-      expression: 'globalContext.Get("drover-grpcroutes", "") == null ? [] : globalContext.Get("drover-grpcroutes", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "grpcroutes") }}'
     - name: tlsroutesAll
-      expression: 'globalContext.Get("drover-tlsroutes", "") == null ? [] : globalContext.Get("drover-tlsroutes", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "tlsroutes") }}'
     - name: servicesAll
-      expression: 'globalContext.Get("drover-services", "") == null ? [] : globalContext.Get("drover-services", "")'
-    {{- if $entriesLoaded }}
-    - name: entriesLoaded
-      expression: >-
-        {{ $entriesLoaded }}
-    {{- end }}
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "services") }}'
     {{- include "drover-policies.projectVariables" (dict "ns" "namespaceObject") | nindent 4 }}
     {{- include "drover-policies.projectUnknownVariable" . | nindent 4 }}
     - name: isNorthSouth
@@ -125,10 +115,4 @@ spec:
         !(variables.projectUnknown && variables.isNorthSouth)
       message: >-
         The project of this namespace is not known yet. Try again in a minute.
-    {{- if $entriesLoaded }}
-    - expression: >-
-        !variables.governed || variables.entriesLoaded
-      message: >-
-        The hostnames that are in use in this cluster are not known yet. Try again in a minute.
-    {{- end }}
 {{- end }}

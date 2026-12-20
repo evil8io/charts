@@ -7,7 +7,5 @@ metadata:
     {{- include "drover.labels" . | nindent 4 }}
 spec:
   kubernetesResource:
-    group: management.cattle.io
-    version: v3
-    resource: projects
+    {{- index (include "drover.gceResources" . | fromYaml) "projects" | toYaml | nindent 4 }}
 {{- end }}

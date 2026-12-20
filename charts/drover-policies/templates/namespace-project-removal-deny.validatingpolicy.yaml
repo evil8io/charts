@@ -48,7 +48,7 @@ spec:
         {{ include "drover-policies.projectAnnotation" "oldObject" }}
   variables:
     - name: nsAll
-      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "namespaces") }}'
     {{- include "drover-policies.projectVariables" (dict "ns" "object") | nindent 4 }}
     - name: removed
       expression: >-

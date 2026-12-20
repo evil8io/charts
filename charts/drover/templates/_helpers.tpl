@@ -265,6 +265,22 @@ helm.sh/hook-weight: {{ .weight | quote }}
 {{- end -}}
 {{- end }}
 
+{{- define "drover.gceResources" -}}
+projects:
+  group: management.cattle.io
+  version: v3
+  resource: projects
+{{- end }}
+
+{{- /* CEL: the objects of the entry .name. Kyverno lists them from the API server while it did not load the entry. */ -}}
+{{- define "drover.gceRead" -}}
+{{- $spec := index (include "drover.gceResources" .root | fromYaml) .name -}}
+{{- $entry := printf "%s-%s" (include "drover.fullname" .root) .name | quote -}}
+{{- $apiVersion := $spec.version -}}
+{{- if $spec.group }}{{ $apiVersion = printf "%s/%s" $spec.group $spec.version }}{{ end -}}
+globalContext.Get({{ $entry }}, "") == null ? dyn(resource.List({{ $apiVersion | quote }}, {{ $spec.resource | quote }}, "")).items : globalContext.Get({{ $entry }}, "")
+{{- end }}
+
 {{- define "drover.openbao.name" -}}
 {{- default "openbao" .Values.openbao.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}

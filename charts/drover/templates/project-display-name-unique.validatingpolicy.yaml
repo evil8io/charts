@@ -1,5 +1,4 @@
 {{- if .Values.projectPolicy.uniqueDisplayName }}
-{{- $entry := printf "%s-projects" (include "drover.fullname" .) | quote }}
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -44,7 +43,7 @@ spec:
         (has(oldObject.spec) && has(oldObject.spec.displayName) ? oldObject.spec.displayName : "")
   variables:
     - name: projects
-      expression: 'globalContext.Get({{ $entry }}, "") == null ? [] : globalContext.Get({{ $entry }}, "")'
+      expression: '{{ include "drover.gceRead" (dict "root" . "name" "projects") }}'
     - name: name
       expression: '(has(object.spec) && has(object.spec.displayName) ? object.spec.displayName : "").trim()'
     - name: displayName

@@ -38,9 +38,9 @@ spec:
         {{ include "drover-policies.projectAnnotation" "object" }} == ""
   variables:
     - name: nsAll
-      expression: 'globalContext.Get("drover-namespaces", "") == null ? [] : globalContext.Get("drover-namespaces", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "namespaces") }}'
     - name: crbAll
-      expression: 'globalContext.Get("drover-clusterrolebindings", "") == null ? [] : globalContext.Get("drover-clusterrolebindings", "")'
+      expression: '{{ include "drover-policies.gceRead" (dict "root" . "name" "clusterrolebindings") }}'
     - name: clusterIds
       expression: |-
         variables.nsAll.filter(ns,
