@@ -4,6 +4,6 @@ dependencies:
   version: 9.2.0
 - name: prometheus-node-exporter
   repository: https://prometheus-community.github.io/helm-charts
-  version: 6.0.0
-digest: sha256:902cebaf5c85339c2dc53d29415fd9007be0b1a3009a57e705ab8d4fe40f13a9
-generated: "2026-12-12T05:39:23.48352582Z"
+  version: 6.0.1
+digest: sha256:437c615608d992b3eeaf552ea60de23bf73a2646662ee9f014bde28c1aae2675
+generated: "2026-12-20T05:36:51.92031939Z"

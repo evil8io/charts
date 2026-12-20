@@ -3,7 +3,7 @@ apiVersion: v2
 name: opentelemetry-collectors
 description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of a Kubernetes cluster
 type: application
-version: 0.2.30
+version: 0.2.31
 appVersion: "0.167.0"
 dependencies:
   - name: kube-state-metrics
@@ -11,6 +11,6 @@ dependencies:
     repository: https://prometheus-community.github.io/helm-charts
     condition: kubeStateMetrics.enabled
   - name: prometheus-node-exporter
-    version: 6.0.0
+    version: 6.0.1
     repository: https://prometheus-community.github.io/helm-charts
     condition: nodeExporter.enabled

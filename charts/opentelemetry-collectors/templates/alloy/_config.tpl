@@ -350,11 +350,12 @@ discovery.relabel "push" {
 }
 
 pyroscope.enrich "push" {
-  targets              = discovery.relabel.push.output
-  target_match_label   = "__meta_kubernetes_pod_ip"
-  profiles_match_label = {{ $v.podAddressLabel | quote }}
-  labels_to_copy       = {{ include "opentelemetry-collectors.alloy.podLabels" . }}
-  forward_to           = [pyroscope.relabel.push_pod.receiver]
+  targets                 = discovery.relabel.push.output
+  target_to_profile_match = {
+    "__meta_kubernetes_pod_ip" = {{ $v.podAddressLabel | quote }},
+  }
+  labels_to_copy          = {{ include "opentelemetry-collectors.alloy.podLabels" . }}
+  forward_to              = [pyroscope.relabel.push_pod.receiver]
 }
 
 // Without the keep rule, a profile that does not match a pod is stored without pod labels.

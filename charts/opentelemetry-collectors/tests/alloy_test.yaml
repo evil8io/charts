@@ -505,7 +505,7 @@ tests:
         documentIndex: 0
         matchRegex:
           path: data["config.alloy"]
-          pattern: 'profiles_match_label = "k8s\.pod\.ip"'
+          pattern: '"__meta_kubernetes_pod_ip" = "k8s\.pod\.ip",'
       - template: templates/alloy/profile-receiver.yaml
         documentIndex: 0
         matchRegex:
@@ -526,7 +526,7 @@ tests:
         documentIndex: 0
         matchRegex:
           path: data["config.alloy"]
-          pattern: 'profiles_match_label = "pod_ip"'
+          pattern: '"__meta_kubernetes_pod_ip" = "pod_ip",'
       - template: templates/alloy/profile-receiver.yaml
         documentIndex: 0
         matchRegex:
