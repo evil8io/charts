@@ -34,6 +34,25 @@ entries:
   drover:
   - apiVersion: v2
     appVersion: 0.32.1
+    created: "2026-12-20T09:19:19.678380389Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.9
+    description: Tenancy extensions for Rancher
+    digest: 03d4c811227c7af238f01a0f8fe5426f398598a823c017fb881a56f591c02d5b
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.6/drover-0.39.6.tgz
+    version: 0.39.6
+  - apiVersion: v2
+    appVersion: 0.32.1
     created: "2026-12-18T14:55:56.849119635Z"
     dependencies:
     - condition: projectSync.serviceAccounts.enabled
@@ -684,6 +703,26 @@ entries:
     - https://github.com/evil8io/charts/releases/download/node-sysctl-0.1.0/node-sysctl-0.1.0.tgz
     version: 0.1.0
   opentelemetry-collectors:
+  - apiVersion: v2
+    appVersion: 0.167.0
+    created: "2026-12-20T09:19:19.885008462Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.2.0
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.1
+    description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of
+      a Kubernetes cluster
+    digest: 4a956841aea264232bf1a2b80c47d7e6fd2ff07feab6608923f5227f764fc825
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.2.31/opentelemetry-collectors-0.2.31.tgz
+    version: 0.2.31
   - apiVersion: v2
     appVersion: 0.167.0
     created: "2026-12-18T12:58:43.823948115Z"
@@ -1909,4 +1948,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-19T19:36:05.588261408Z"
+generated: "2026-12-20T09:19:19.885939261Z"
