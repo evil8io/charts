@@ -6,8 +6,7 @@ is created.
 
 Some clients keep a watch on one API server, or read the API discovery data only once
 at start. Such a client does not get events after its API server is removed, or does
-not see the resources of a new CRD. After a restart, the client opens a new watch and
-reads the discovery data again.
+not see the resources of a new CRD.
 
 ## Subscribe a workload
 
@@ -31,20 +30,16 @@ metadata:
 
 The controller does not restart a StatefulSet with the `OnDelete` update strategy.
 
-## RBAC
+## Permissions
 
-The controller can patch every Deployment, DaemonSet, and StatefulSet in the cluster.
-A holder of its ServiceAccount token can thus change any pod template. Treat the
-ServiceAccount token as a cluster-admin credential.
+The controller can patch every Deployment, DaemonSet, and StatefulSet in the cluster. Treat
+its ServiceAccount token as a cluster-admin credential.
 
 ## Network policies
 
-The controller does not need DNS.
-
-- When `ciliumNetworkPolicy.enabled` is true, Helm creates a CiliumNetworkPolicy. The
-  policy allows egress to the `kube-apiserver` entity only.
-- When `networkPolicy.enabled` is true, Helm creates a NetworkPolicy. The policy allows
-  egress on TCP ports 443 and 6443 to all addresses.
+To limit the egress of the controller to the API server, set `ciliumNetworkPolicy.enabled`
+to `true`. In a cluster without Cilium, set `networkPolicy.enabled` to `true`. The
+controller can then connect only to the TCP ports 443 and 6443, on all addresses.
 
 ## Values
 

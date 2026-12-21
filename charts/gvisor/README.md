@@ -1,28 +1,14 @@
 # gvisor
 
-With this chart, a pod on each selected node installs [gVisor](https://gvisor.dev). Use the
-chart for nodes whose image or boot script does not contain gVisor. At its start, the pod
-does these steps on the node:
-
-1. It downloads the gVisor release `gvisor.version` and checks the SHA-512 checksum.
-2. It extracts `runsc`, `containerd-shim-runsc-v1`, and the directory `gvisor-bin` into
-   `/usr/local/bin`.
-3. It adds the runtime `runsc` to the containerd configuration `containerd.configPath`.
-4. It restarts containerd.
-
-The pod does these steps one time for each node. After a restart of the node, the pod
-does not install gVisor again.
-
-Select the nodes with `nodeSelector` and `affinity`. With the default `nodeSelector`,
-Kubernetes runs a pod on each Linux node.
+Installs [gVisor](https://gvisor.dev) on each selected node. Use the chart for nodes whose
+image or boot script does not contain gVisor.
 
 ## Requirements
 
 - The nodes run Linux 5.6 or later on x86_64 or arm64.
 - systemd runs containerd as the unit `containerd`.
 - The file `containerd.configPath` contains the table of the runtime `runc`, for example
-  `[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]`. Without this table,
-  the pod fails with `<path> does not contain a table for the runtime runc`.
+  `[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]`.
 - The nodes have `bash`, `curl`, `tar`, `zstd`, and `sha512sum`.
 - The nodes have egress to `storage.googleapis.com` on port 443.
 - A privileged pod with `hostPID` and `hostNetwork` must be permitted in the namespace of
@@ -48,17 +34,14 @@ scheduling:
 ## Startup taint
 
 The scheduler can place a pod on a new node before the install is complete. A pod with
-the RuntimeClass on such a node does not start, because containerd does not have the
-runtime `runsc` yet. To prevent this, give each selected node the taint
-`taintRemover.taint` as a startup taint. Then set `taintRemover.enabled` to `true`. The
-scheduler does not place a pod without a toleration for the taint on the node. After the
-install, the pod removes the taint from its node.
+the RuntimeClass does not start on such a node. To prevent this, give each selected node
+the taint `taintRemover.taint` as a startup taint. Then set `taintRemover.enabled` to
+`true`.
 
 ## gVisor upgrade
 
-After an upgrade of the Helm release, the new pod on a node with gVisor does not install
-gVisor again. The old gVisor version stays on the node. To get a new `gvisor.version` on a
-node, replace the node.
+After an upgrade of the Helm release, the old gVisor version stays on a node with gVisor.
+To get a new `gvisor.version` on a node, replace the node.
 
 ## Values
 

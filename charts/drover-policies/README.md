@@ -4,12 +4,10 @@ Multi-tenancy policies and roles for [drover](https://github.com/evil8io/drover)
 the chart in the Rancher management cluster and in each downstream cluster. The chart needs
 Kyverno 1.19+ and Kubernetes 1.30+.
 
-For the hostname policies, Kyverno reads the Gateway API kinds HTTPRoute, GRPCRoute,
-TLSRoute, and ListenerSet in version `v1`. When the cluster does not serve one of these
-kinds, set `globalContextEntries.<name>.enabled` to `false` for it, for example
-`globalContextEntries.tlsroutes.enabled: false`. Otherwise, Kyverno cannot load the entry.
-It then denies each route with a Gateway parent, or each ListenerSet, in the namespaces of
-the tenants.
+When the cluster does not serve the Gateway API kind HTTPRoute, GRPCRoute, TLSRoute, or
+ListenerSet in version `v1`, set `globalContextEntries.<name>.enabled` to `false` for it,
+for example `globalContextEntries.tlsroutes.enabled: false`. Otherwise, Kyverno denies each
+route with a Gateway parent, or each ListenerSet, in the namespaces of the tenants.
 
 ## Policies
 
@@ -52,10 +50,9 @@ members to a project. Set the value to `true` in the Rancher management cluster 
 
 ### Public reads
 
-Rancher binds the tenant roles only in the namespaces of a project. A kind in
-`tenantRoles` is thus readable only in those namespaces. Set `publicRead` for a kind that
-every Rancher user must read outside its project, for example the platform Gateways.
-`publicRead` contains two maps:
+A tenant can read a kind in `tenantRoles` only in the namespaces of its project. Set
+`publicRead` for a kind that every Rancher user must read outside its project, for example
+the platform Gateways. `publicRead` contains two maps:
 
 ```yaml
 publicRead:
@@ -73,16 +70,14 @@ publicRead:
 and watch every object of a listed kind, cluster-wide. Do not list a kind whose objects
 contain names or settings of one tenant, for example PolicyExceptions.
 
-`namespaces` is a map from namespace name to a kind map. A kind map is a map from API
-group to resource plurals. Every Rancher user can get, list, and watch the listed kinds in
-that namespace only.
+`namespaces` is a map from namespace name to a map in the same form. Every Rancher user can
+get, list, and watch the listed kinds in that namespace only.
 
 ## Cluster administrators
 
 On AKS with Azure RBAC, Rancher denies some namespace changes of a cluster administrator.
 The administrator cannot create a namespace in a project, move a namespace to another
-project, or set a Pod Security label on a namespace. The Azure role of an administrator
-does not include the Rancher rights for these changes.
+project, or set a Pod Security label on a namespace.
 
 List the RBAC subjects of the cluster administrators in
 `rancher.manageNamespacesSubjects`. They can then make these changes in every project:

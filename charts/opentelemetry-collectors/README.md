@@ -31,19 +31,12 @@ To exclude the container logs of a pod, set the label or the annotation `io.open
 - To push profiles, send them from a Pyroscope SDK to the Service `alloy-profile-receiver`, with the IP address of the pod in the label `k8s.pod.ip`.
 - To record eBPF CPU profiles of a pod, annotate it with `profiles.grafana.com/cpu.ebpf.enabled: "true"`.
 
-## Platforms
-
-- AWS: `aws.enabled` adds the EKS metadata. `aws.roleArn` sets the IAM role (IRSA). `aws.fargate.enabled` supports Fargate nodes. `aws.cloudwatch.enabled` collects CloudWatch logs.
-- Azure: `azure.enabled` adds the AKS and Azure metadata.
-- Other platforms: set static metadata in `resourceAttributes`.
-
 ## Prerequisites
 
 - The [opentelemetry-operator](https://github.com/open-telemetry/opentelemetry-operator).
 - The Prometheus Operator CRDs: `ServiceMonitor`, `PodMonitor`, `Probe`, and `ScrapeConfig`.
 - On Azure, access from the collector pods to the instance metadata service at `169.254.169.254`.
 - With `ciliumNetworkPolicy.enabled`, [Cilium](https://cilium.io/) and a cluster-wide Cilium policy that allows DNS.
-- For the Alloy DaemonSets, a Pyroscope endpoint.
 - For the profiler, a namespace that allows host PID, root, and the BPF capabilities.
 
 ## Usage

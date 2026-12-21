@@ -1,16 +1,7 @@
 # idle
 
-Reserves node capacity with idle pods that every other workload can preempt. The pods run
-[`spurin/idle`](https://github.com/spurin/idle), a container that only sleeps. One release
+Reserves node capacity with idle pods that every other workload can preempt. One release
 can contain many pools of idle pods, each with its own configuration.
-
-## What you get
-
-- One `PriorityClass` for the release, with the name `idle` and the value `-1000000`.
-- One `Deployment` for each entry under `deployments`.
-- One `PodDisruptionBudget` for each deployment. The default is `maxUnavailable: 100%`,
-  which does not block a disruption.
-- Optionally, a `ServiceAccount` and a KEDA `ScaledObject` for each deployment.
 
 ## Configuration
 

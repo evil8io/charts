@@ -4,16 +4,14 @@ With this chart, the [opentelemetry-operator](https://github.com/open-telemetry/
 
 ## Collectors
 
-The chart contains one collector for each of the signals `logs`, `traces`, `metrics`, and `profiles`. For the release name `otel-gateway`, the Service of a collector is `otel-gateway-<signal>-collector`. The four collectors have the same config, so each collector accepts every signal. Helm fails the render when the name before `-<signal>-collector` has more than 44 characters. Set `fullnameOverride` to a shorter name.
+For the release name `otel-gateway`, the Service of a collector is `otel-gateway-<signal>-collector`. The signals are `logs`, `traces`, `metrics`, and `profiles`. Each collector accepts every signal, on these ports:
 
-Each collector has these receivers:
-
-| Port | Receiver | Protocol |
-|---|---|---|
-| 4317 | `otelarrow` | OTLP gRPC and OTel Arrow, without profiles |
-| 4318 | `otlp` | OTLP/HTTP |
-| 4319 | `otlp` | OTLP gRPC, for profiles |
-| 3500 | `loki` | Loki push API |
+| Port | Protocol |
+|---|---|
+| 4317 | OTLP gRPC and OTel Arrow, without profiles |
+| 4318 | OTLP/HTTP |
+| 4319 | OTLP gRPC, for profiles |
+| 3500 | Loki push API |
 
 The collectors send the tenant of each request, from its `x-scope-orgid` header, to Loki, Mimir, and Pyroscope. The collectors send the `defaultTenant` value to Tempo as the tenant of every request.
 
@@ -30,17 +28,6 @@ configOverrides:
       endpoint: http://tempo-distributor.tempo:4318
 ```
 
-## Routes
-
-The `HTTPRoute` and the `GRPCRoute` contain one rule for each signal. The backend of each rule is the Service of the collector of that signal:
-
-| Signal | HTTPRoute path prefixes (port 4318) | GRPCRoute services | GRPCRoute port |
-|---|---|---|---|
-| logs | `/v1/logs` | `LogsService`, `ArrowLogsService` | 4317 |
-| traces | `/v1/traces` | `TraceService`, `ArrowTracesService` | 4317 |
-| metrics | `/v1/metrics` | `MetricsService`, `ArrowMetricsService` | 4317 |
-| profiles | `/v1/profiles`, `/v1development/profiles` | `ProfilesService` (`v1` and `v1development`) | 4319 |
-
 ## Prerequisites
 
 - The opentelemetry-operator, for the `OpenTelemetryCollector` CRD.
@@ -50,20 +37,15 @@ The `HTTPRoute` and the `GRPCRoute` contain one rule for each signal. The backen
 
 ## Helm timeout
 
-After each install and upgrade, Helm waits until the rollout of each collector is complete. Set the Helm timeout above the time of the slowest rollout.
+Set the Helm timeout above the time of the slowest collector rollout, because Helm waits for the rollouts.
 
 ## Network Policies
 
-When `ciliumNetworkPolicy.enabled` is true, Helm creates a CiliumNetworkPolicy with these rules:
+To limit the traffic of the collectors, set `ciliumNetworkPolicy.enabled` to true. In a cluster without Cilium, set `networkPolicy.enabled` to true. The policy also limits the egress of every other pod in the namespace, so install the chart in its own namespace. With one of these values, also set the peers of the collectors:
 
-- Every pod in the namespace can connect to the kube-apiserver.
-- The collectors accept connections from the pods in the namespaces in `networkPolicyPeers.ingressNamespaces`.
-- The collectors can connect to the pods with the label `app.kubernetes.io/component: distributor` in the namespaces in `networkPolicyPeers.distributorNamespaces`.
-- The collectors can connect to port 4317 of the pods behind `selfTelemetry.endpoint`. Set the namespace and the labels of these pods in `networkPolicyPeers.selfTelemetry.namespace` and `networkPolicyPeers.selfTelemetry.podLabels`.
-
-When `networkPolicy.enabled` is true, Helm creates NetworkPolicy objects with the same rules, for a cluster without Cilium. In place of the kube-apiserver rule, every pod in the namespace can connect to TCP ports 443 and 6443 of every destination. The NetworkPolicy objects also allow DNS for every pod in the namespace.
-
-With an empty `networkPolicyPeers.ingressNamespaces`, the collectors accept connections from every source. With Cilium and an empty `networkPolicyPeers.distributorNamespaces`, the collectors cannot connect to a backend.
+- `networkPolicyPeers.ingressNamespaces`: the namespaces of the pods that connect to the collectors. With an empty list, the collectors accept connections from every source.
+- `networkPolicyPeers.distributorNamespaces`: the namespaces of the backends. The pods of a backend need the label `app.kubernetes.io/component: distributor`. With an empty list, the collectors cannot connect to a backend. The exception is a backend on port 443 or 6443 in a cluster without Cilium.
+- `networkPolicyPeers.selfTelemetry.namespace` and `networkPolicyPeers.selfTelemetry.podLabels`: the namespace and the labels of the pods behind `selfTelemetry.endpoint`. The collectors can connect to port 4317 of these pods.
 
 ## Values
 
@@ -87,5 +69,5 @@ With an empty `networkPolicyPeers.ingressNamespaces`, the collectors accept conn
 | `grafanaCloudMetrics.enabled` | `false` | When true, the collectors derive Grafana Cloud host metrics from the spans. |
 | `httpRoute.enabled`, `hostnames`, `parentRefs` | off | HTTPRoute for OTLP/HTTP. |
 | `grpcRoute.enabled`, `hostnames`, `parentRefs` | off | GRPCRoute for OTLP gRPC and OTel Arrow. |
-| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, `4.3.2` | The image needs `kubectl` 1.31 or later. |
+| `readinessHook.image.repository`, `tag` | `dtzar/helm-kubectl`, see values.yaml | The image needs `kubectl` 1.31 or later. |
 | `readinessHook.timeout` | `4m` | Timeout of each `kubectl` call of the readiness hook. |

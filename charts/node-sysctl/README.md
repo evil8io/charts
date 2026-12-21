@@ -22,7 +22,7 @@ Put each value in quotes.
 ## Requirements
 
 - The nodes use systemd.
-- `/etc/sysctl.d` on the nodes is writable. Some operating systems do not permit this.
+- `/etc/sysctl.d` on the nodes is writable.
 - A privileged pod with `hostPID` and `hostNetwork` must be permitted in the namespace of
   the Helm release.
 

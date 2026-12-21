@@ -84,12 +84,13 @@ specs:
 
 ## Taint remover and role label
 
-With `taintRemover.enabled`, the cache pod removes the taint `taintRemover.taint` from
-its node when the cache answers, or after 120 failed queries. Give each new node this
-taint as a startup taint.
+To keep other pods off a new node until the cache answers, give the node the taint
+`taintRemover.taint` as a startup taint. Then set `taintRemover.enabled` to `true`. The
+taint is also removed after 120 failed queries.
 
-With `nodeRoleLabel.enabled`, the cache pod reads the value of the node label
-`nodeRoleLabel.key` and sets the label `node-role.kubernetes.io/<value>` on its node.
+With `nodeRoleLabel.enabled`, the cache pod sets the label
+`node-role.kubernetes.io/<value>` on its node. `<value>` is the value of the node label in
+`nodeRoleLabel.key`.
 
 ## Values
 

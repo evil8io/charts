@@ -43,9 +43,8 @@ httpRoute:
     - rancher.example.com
 ```
 
-In `rancher.url`, use the host name `rancher.<namespace>`, without `.svc`. drover
-verifies the certificate of Rancher, and the certificate does not contain the name
-`rancher.<namespace>.svc`.
+In `rancher.url`, use the host name `rancher.<namespace>`, without `.svc`. The certificate
+of Rancher does not contain the name `rancher.<namespace>.svc`.
 
 ## Namespace list
 
@@ -58,9 +57,8 @@ When `apiFilter.fanout.enabled` is true, a tenant can read a namespaced kind in 
 namespaces with one request. The answer contains the objects of each namespace in which
 the tenant can read that kind.
 
-- When the API filter is not available, these reads fail.
-- Set `httpRoute.rancherBackendRef` to the Rancher Service. A Service in another
-  namespace needs a `ReferenceGrant` in that namespace, which is not part of the chart.
+Set `httpRoute.rancherBackendRef` to the Rancher Service. A Service in another namespace
+needs a `ReferenceGrant` in that namespace, which is not part of the chart.
 
 ## ServiceAccount tokens
 
@@ -122,17 +120,15 @@ are in the namespace `drover-<cluster id>-<project id>`, for example
 `drover-c-m-4x2kq7bd-p-abc12`. Each ServiceAccount has the Kubernetes role `admin`,
 `edit`, or `view` in every namespace of the project.
 
-The project-sync user of drover then can write namespaces, ServiceAccounts, Roles, and
-bindings in every cluster. With the drover-policies chart, the API server and Kyverno limit
-these writes to the objects of drover. A client with a token of this user still gets the
-rights of each project ServiceAccount.
-
 To bind extra roles to every project ServiceAccount, set
 `projectSync.serviceAccounts.bindings`. An entry is `{clusterRole: <name>}` or
 `{role: <name>, namespace: <namespace>}`. For a `role` entry, the namespace must exist
 in every cluster. Set the same list in `policies.project-sync-writes-managed-only.bindings` of the
 drover-policies chart in each cluster. Otherwise, the API server denies the bindings of
 these roles.
+
+Protect the API token of the Rancher user that drover uses for the project sync. A client
+with this token gets the rights of each project ServiceAccount in every cluster.
 
 ## Short-lived credentials
 
@@ -157,8 +153,8 @@ Each entry of `global.broker.jwtIssuers` is a JWT issuer that a project owner ca
 A client logs in at `auth/jwt/<name>/login`, with a JWT that has the audience in
 `global.broker.audience`.
 
-When OpenBao cannot reach the discovery URL of an issuer at an install or an upgrade,
-Helm does not fail. Each login with a new issuer then fails until the next upgrade.
+OpenBao must reach the discovery URL of each issuer at an install or an upgrade. Otherwise,
+each login with a new issuer fails until the next upgrade. Helm does not report an error.
 
 ### Login with an AWS identity
 

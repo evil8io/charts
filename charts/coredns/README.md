@@ -2,8 +2,7 @@
 
 Installs CoreDNS as the cluster DNS server, behind the Service `kube-dns`.
 
-Set `service.clusterIP` to the `clusterDNS` address of the kubelet. The kubelet writes
-this address into the `resolv.conf` file of each pod.
+Set `service.clusterIP` to the `clusterDNS` address of the kubelet.
 
 ## Values
 
