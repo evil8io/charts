@@ -3,6 +3,16 @@ entries:
   coredns:
   - apiVersion: v2
     appVersion: 1.14.3
+    created: "2026-12-21T23:02:09.723505799Z"
+    description: CoreDNS as the cluster DNS server, with the kube-dns Service
+    digest: 29af81e567b0119a784542783be55426126978caa1cfe3921bb9332b21ca4268
+    name: coredns
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/coredns-0.1.7/coredns-0.1.7.tgz
+    version: 0.1.7
+  - apiVersion: v2
+    appVersion: 1.14.3
     created: "2026-12-12T16:23:30.83124326Z"
     description: CoreDNS as the cluster DNS server, with the kube-dns Service
     digest: 941ac38965c991237b7a4375be9ffa0c67ac02773ae545341d5f097a19ef115f
@@ -32,6 +42,25 @@ entries:
     - https://github.com/evil8io/charts/releases/download/coredns-0.1.0/coredns-0.1.0.tgz
     version: 0.1.0
   drover:
+  - apiVersion: v2
+    appVersion: 0.32.1
+    created: "2026-12-21T23:02:09.977452072Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.9
+    description: Tenancy extensions for Rancher
+    digest: 5887b957c014c5b2b1359ed49e7de1bf9ef86e9b8365089c75cd17ffb6236625
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.8/drover-0.39.8.tgz
+    version: 0.39.8
   - apiVersion: v2
     appVersion: 0.32.1
     created: "2026-12-20T11:18:24.563517688Z"
@@ -346,6 +375,19 @@ entries:
     version: 0.18.0
   drover-policies:
   - apiVersion: v2
+    created: "2026-12-21T23:02:10.175670103Z"
+    description: Drover multi-tenancy policies
+    digest: 92780864a1d2111e55373afacc0c9660a3c6594116f3747e88d3e71e6bacc5aa
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover-policies
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-policies-0.21.3/drover-policies-0.21.3.tgz
+    version: 0.21.3
+  - apiVersion: v2
     created: "2026-12-20T11:18:24.678627334Z"
     description: Drover multi-tenancy policies
     digest: ab49b485523b672c208b9721cfeffde505873d2ed7bfd91dc5d3dfb8a476429d
@@ -542,6 +584,15 @@ entries:
     version: 0.1.0
   gvisor:
   - apiVersion: v2
+    created: "2026-12-21T23:02:10.410860641Z"
+    description: Install gVisor on each selected node and add its runtime to containerd
+    digest: 6e077cb67c7ecf4e456c0903c60d714ad2b891a7c6aca90d7050920462ab6dc2
+    name: gvisor
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/gvisor-0.1.3/gvisor-0.1.3.tgz
+    version: 0.1.3
+  - apiVersion: v2
     created: "2026-12-12T13:39:03.297266429Z"
     description: Install gVisor on each selected node and add its runtime to containerd
     digest: 335eae3427e1594bc3f05ed46b5595acd2e5707718dbce5b8d4218defa8b1341
@@ -569,6 +620,16 @@ entries:
     - https://github.com/evil8io/charts/releases/download/gvisor-0.1.0/gvisor-0.1.0.tgz
     version: 0.1.0
   idle:
+  - apiVersion: v2
+    appVersion: latest
+    created: "2026-12-21T23:02:10.654754654Z"
+    description: Pre-provision Kubernetes node capacity with spurin/idle pods
+    digest: e7dc472e998ae5dd2d124a45a7f269afe2f124359a3ea16331984490f46640ca
+    name: idle
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/idle-0.1.6/idle-0.1.6.tgz
+    version: 0.1.6
   - apiVersion: v2
     appVersion: latest
     created: "2026-11-15T16:13:52.046454734Z"
@@ -620,6 +681,17 @@ entries:
     - https://github.com/evil8io/charts/releases/download/idle-0.1.0/idle-0.1.0.tgz
     version: 0.1.0
   node-local-dns:
+  - apiVersion: v2
+    appVersion: 1.26.8
+    created: "2026-12-21T23:02:10.947067585Z"
+    description: NodeLocal DNSCache on each Linux node, for Cilium local redirect
+      mode
+    digest: 95f584a8097b8d96c5556ce17e07780fdf1d59efbfa14b8a9a2a48bc8481fc6e
+    name: node-local-dns
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-local-dns-0.2.4/node-local-dns-0.2.4.tgz
+    version: 0.2.4
   - apiVersion: v2
     appVersion: 1.26.8
     created: "2026-12-12T19:05:31.278345475Z"
@@ -699,6 +771,15 @@ entries:
     version: 0.1.0
   node-sysctl:
   - apiVersion: v2
+    created: "2026-12-21T23:02:11.181679928Z"
+    description: Set kernel parameters (sysctls) on each selected node
+    digest: 9e69dc95f4ce1175307563debc308a92825580454ca25bbce040e3ef5130175a
+    name: node-sysctl
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-sysctl-0.1.4/node-sysctl-0.1.4.tgz
+    version: 0.1.4
+  - apiVersion: v2
     created: "2026-12-19T19:36:05.587867983Z"
     description: Set kernel parameters (sysctls) on each selected node
     digest: 0faa3c6c1793bf8d64b75b130532442c74c27b258bdcd32f22e9567e29078083
@@ -735,6 +816,26 @@ entries:
     - https://github.com/evil8io/charts/releases/download/node-sysctl-0.1.0/node-sysctl-0.1.0.tgz
     version: 0.1.0
   opentelemetry-collectors:
+  - apiVersion: v2
+    appVersion: 0.167.0
+    created: "2026-12-21T23:02:11.421306956Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.2.0
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.1
+    description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of
+      a Kubernetes cluster
+    digest: dfd51fc2c8ab5fe79413eadad5b9536d63a20a9adca4ebabe8633b86bca72b38
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.2.32/opentelemetry-collectors-0.2.32.tgz
+    version: 0.2.32
   - apiVersion: v2
     appVersion: 0.167.0
     created: "2026-12-20T09:19:19.885008462Z"
@@ -1238,6 +1339,17 @@ entries:
   opentelemetry-gateway:
   - apiVersion: v2
     appVersion: 0.167.0
+    created: "2026-12-21T23:02:11.665892163Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: 3f9bbd3695a6af20544b6248460602df0d56aa677cfaf5a8d53b57b0edb2ce8f
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.4.2/opentelemetry-gateway-0.4.2.tgz
+    version: 0.4.2
+  - apiVersion: v2
+    appVersion: 0.167.0
     created: "2026-12-17T20:31:10.952875664Z"
     description: OpenTelemetry gateway collectors, one per signal, managed by the
       opentelemetry-operator
@@ -1435,6 +1547,16 @@ entries:
     - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.1.0/opentelemetry-gateway-0.1.0.tgz
     version: 0.1.0
   opentelemetry-syslog-collector:
+  - apiVersion: v2
+    created: "2026-12-21T23:02:11.920852072Z"
+    description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
+      by the opentelemetry-operator
+    digest: cdcd84cd914e4b663fe0db4e92e89a278e69817b8c25d287c7c1e04d73fb2f58
+    name: opentelemetry-syslog-collector
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-syslog-collector-0.5.43/opentelemetry-syslog-collector-0.5.43.tgz
+    version: 0.5.43
   - apiVersion: v2
     created: "2026-12-18T14:55:57.403774036Z"
     description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
@@ -1808,6 +1930,16 @@ entries:
     version: 0.1.0
   restart-controller:
   - apiVersion: v2
+    created: "2026-12-21T23:02:12.105618269Z"
+    description: Restart subscribed workloads when an API server leaves or a CRD is
+      created
+    digest: 3ea210a63154946392bdc9f89b05065a5ea35c95a8dd9aaef664eb2de4a0a438
+    name: restart-controller
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/restart-controller-0.1.5/restart-controller-0.1.5.tgz
+    version: 0.1.5
+  - apiVersion: v2
     created: "2026-12-12T13:39:04.530579639Z"
     description: Restart subscribed workloads when an API server leaves or a CRD is
       created
@@ -1980,4 +2112,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-20T11:18:24.678998849Z"
+generated: "2026-12-21T23:02:12.106315806Z"
