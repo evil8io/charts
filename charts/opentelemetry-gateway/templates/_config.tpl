@@ -153,6 +153,7 @@ connectors:
     metrics_flush_interval: 15s
     metrics_expiration: 5m
     resource_metrics_cache_size: 20000
+    aggregation_cardinality_limit: 5000
     events:
       enabled: true
       dimensions:
@@ -258,6 +259,10 @@ processors:
       - context: resource
         statements:
           - keep_keys(resource.attributes, {{ toJson (concat $spanMetricsKeys $serviceAttributes) }})
+      - context: datapoint
+        statements:
+          # The connector does not set this attribute on the overflow series. Without it, all pods write the same series.
+          - set(datapoint.attributes["collector.instance.id"], "${env:POD_NAME}") where datapoint.attributes["otel.metric.overflow"] == true
   {{- end }}
 
   transform/log_severity:

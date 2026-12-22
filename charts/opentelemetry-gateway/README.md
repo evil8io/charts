@@ -17,7 +17,7 @@ The collectors send the tenant of each request, from its `x-scope-orgid` header,
 
 The logs collector replaces secrets with a known format in log messages with `[REDACTED:<type>]`, for example a GitHub token, a JWT, or the password in a URL.
 
-The collectors drop a GET span when one of its URL attributes matches a pattern in `noisyUrlPatterns`. Examples are the spans of health checks and static files. The collectors also derive RED metrics (rate, errors, and duration) from the spans and send them to Mimir. To turn off these span metrics, set `spanMetrics.enabled` to false.
+The collectors drop a GET span when one of its URL attributes matches a pattern in `noisyUrlPatterns`. Examples are the spans of health checks and static files. The collectors also derive RED metrics (rate, errors, and duration) from the spans and send them to Mimir. To turn off these span metrics, set `spanMetrics.enabled` to false. Each collector pod limits the number of combinations of span name and attributes per service. Above the limit, it counts the other spans of the service in one series with the attribute `otel.metric.overflow`.
 
 To change the collector config, set `configOverrides`. Helm deep-merges `configOverrides` into the collector config. Helm replaces a list in the config as a whole with the list in `configOverrides`.
 
