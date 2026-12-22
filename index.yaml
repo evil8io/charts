@@ -1359,6 +1359,17 @@ entries:
   opentelemetry-gateway:
   - apiVersion: v2
     appVersion: 0.167.0
+    created: "2026-12-22T20:10:03.457493372Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: a0c1c7c7cb648e9873050061a0d4edf4384f9ddc3e8efb8f1a7bb2269a04dd53
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.4.5/opentelemetry-gateway-0.4.5.tgz
+    version: 0.4.5
+  - apiVersion: v2
+    appVersion: 0.167.0
     created: "2026-12-22T18:31:17.72524927Z"
     description: OpenTelemetry gateway collectors, one per signal, managed by the
       opentelemetry-operator
@@ -2154,4 +2165,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-22T18:31:17.725492662Z"
+generated: "2026-12-22T20:10:03.457806506Z"
