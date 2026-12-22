@@ -117,6 +117,7 @@ extensions:
 {{- $spanMetricsKeys := uniq (concat (sortAlpha (concat (list "service.name" "telemetry.sdk.name") $resourceKeys $resourceDimensions)) .Values.spanMetrics.extraDimensions) }}
 {{- $serviceAttributes := list
   "cloud.platform"
+  "os.name"
   "telemetry.distro.name"
   "telemetry.distro.version"
   "telemetry.sdk.version"
