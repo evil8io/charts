@@ -44,6 +44,25 @@ entries:
   drover:
   - apiVersion: v2
     appVersion: 0.32.1
+    created: "2026-12-23T09:46:45.838994969Z"
+    dependencies:
+    - condition: projectSync.serviceAccounts.enabled
+      name: openbao
+      repository: https://openbao.github.io/openbao-helm
+      version: 0.30.9
+    description: Tenancy extensions for Rancher
+    digest: 0a5eec05852bf0f01761f5a99bf1398b1717975956f5d62d44f2296420ec47e5
+    home: https://github.com/evil8io/drover
+    kubeVersion: '>=1.30.0-0'
+    name: drover
+    sources:
+    - https://github.com/evil8io/drover
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/drover-0.39.9/drover-0.39.9.tgz
+    version: 0.39.9
+  - apiVersion: v2
+    appVersion: 0.32.1
     created: "2026-12-21T23:02:09.977452072Z"
     dependencies:
     - condition: projectSync.serviceAccounts.enabled
@@ -2165,4 +2184,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-22T20:10:03.457806506Z"
+generated: "2026-12-23T09:46:45.839174909Z"
