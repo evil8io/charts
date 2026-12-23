@@ -106,9 +106,10 @@ project to such a name.
 
 ## Project delete
 
-When you delete a Rancher project, Rancher keeps its namespaces. They stay in the cluster
-without a project. Set `projectDeletePolicy.enabled` to true to block the delete of a
-project that still has namespaces.
+When you delete a Rancher project, Rancher also deletes each of its namespaces that has the
+annotation `field.cattle.io/creatorId`. Each other namespace stays in the cluster without a
+project. Set `projectDeletePolicy.enabled` to true to block the delete of a project that
+still has namespaces.
 
 The block applies to every user, also to an admin.
 
