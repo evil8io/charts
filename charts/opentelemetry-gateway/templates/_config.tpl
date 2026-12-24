@@ -231,7 +231,7 @@ processors:
           {{- include "opentelemetry-gateway.resourceStatements" (dict "root" . "signal" "metrics") | trim | nindent 10 }}
           # The kubernetes-mixin dashboards, rules, and alerts need the cluster label.
           - set(resource.attributes["cluster"], resource.attributes["k8s.cluster.name"]) where (resource.attributes["cluster"] == nil and resource.attributes["k8s.cluster.name"] != nil)
-          - limit(resource.attributes, 50, [])
+          - limit(resource.attributes, 75, {{ toJson (concat $resourceKeys $resourceDimensions $serviceAttributes (list "cluster" "k8s.pod.name" "process.runtime.name" "service.instance.id" "service.name")) }})
           - truncate_all(resource.attributes, 2048)
       - context: datapoint
         statements:

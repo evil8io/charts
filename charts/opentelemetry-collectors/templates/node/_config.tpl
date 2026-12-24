@@ -137,6 +137,10 @@ processors:
         resource.attributes["io.opentelemetry.discovery.logs/enabled"] == "false" and
         resource.attributes[Concat(["io.opentelemetry.discovery.logs.", resource.attributes["k8s.container.name"], "/enabled"], "")] == nil
   {{- end }}
+  transform/service_name_aside:
+    {{- include "opentelemetry-collectors.serviceNameAside" . | nindent 4 }}
+  transform/service_name_restore:
+    {{- include "opentelemetry-collectors.serviceNameRestore" . | nindent 4 }}
   transform/scrape_job_aside:
     {{- include "opentelemetry-collectors.scrapeJobAside" . | nindent 4 }}
   transform/scrape_job_fallback:
@@ -161,6 +165,7 @@ processors:
       {{- end }}
       - context: log
         statements:
+          - delete_key(log.attributes, "logtag") where log.attributes["log.file.path"] != nil
           - delete_key(log.attributes, "log.file.path")
   filter/drop_noisy_trace_urls:
     error_mode: ignore
@@ -203,12 +208,14 @@ service:
         - file_log
         {{- end }}
       processors:
+        - transform/service_name_aside
         {{- if $v.logs.enabled }}
         - k8s_attributes/logs
         - filter/excluded_container_logs
         {{- else }}
         - k8s_attributes
         {{- end }}
+        - transform/service_name_restore
         - resource/node
         {{- if $detection }}
         - resource_detection/env
@@ -228,7 +235,9 @@ service:
         - otlp
         - otelarrow
       processors:
+        - transform/service_name_aside
         - k8s_attributes
+        - transform/service_name_restore
         - resource/node
         {{- if $detection }}
         - resource_detection/env
@@ -265,7 +274,9 @@ service:
       receivers:
         - otlp
       processors:
+        - transform/service_name_aside
         - k8s_attributes
+        - transform/service_name_restore
         - resource/node
         {{- if $detection }}
         - resource_detection/env
@@ -282,7 +293,9 @@ service:
         - otelarrow
       processors:
         - filter/drop_noisy_trace_urls
+        - transform/service_name_aside
         - k8s_attributes
+        - transform/service_name_restore
         - resource/node
         {{- if $detection }}
         - resource_detection/env

@@ -319,6 +319,37 @@ metric_statements:
       - delete_key(attributes, "prometheus.scrape.job")
 {{- end }}
 
+{{/*
+An app can send its pod name as service.name, so each new pod is a new service. k8s_attributes sets
+service.name only when it is missing, so we move the sent name aside before k8s_attributes. We put it
+back when it is not the pod name.
+*/}}
+{{- define "opentelemetry-collectors.serviceNameAside" -}}
+error_mode: ignore
+{{- range list "trace" "metric" "log" "profile" }}
+{{ . }}_statements:
+  - context: resource
+    conditions:
+      - attributes["service.name"] != nil and attributes["service.name"] != ""
+    statements:
+      - set(attributes["service.name.sent"], attributes["service.name"])
+      - delete_key(attributes, "service.name")
+{{- end }}
+{{- end }}
+
+{{- define "opentelemetry-collectors.serviceNameRestore" -}}
+error_mode: ignore
+{{- range list "trace" "metric" "log" "profile" }}
+{{ . }}_statements:
+  - context: resource
+    conditions:
+      - attributes["service.name.sent"] != nil
+    statements:
+      - set(attributes["service.name"], attributes["service.name.sent"]) where attributes["service.name"] == nil or attributes["service.name"] == "" or attributes["service.name.sent"] != attributes["k8s.pod.name"]
+      - delete_key(attributes, "service.name.sent")
+{{- end }}
+{{- end }}
+
 {{- define "opentelemetry-collectors.secretMask" -}}
 error_mode: ignore
 log_statements:
@@ -728,6 +759,7 @@ scrape_protocols:
 - set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
 - set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
 - delete_key(span.attributes, "server.address") where span.cache["address"] != nil
+- delete_key(span.attributes, "server.address") where span.kind != SPAN_KIND_CLIENT and span.kind != SPAN_KIND_PRODUCER and span.attributes["server.address"] == resource.attributes["k8s.pod.name"]
 - set(span.cache["full_url"], URL(span.attributes["url.full"])) where span.attributes["server.address"] == nil and span.attributes["url.full"] != nil and span.kind == SPAN_KIND_CLIENT
 - set(span.attributes["server.address"], span.cache["full_url"]["url.domain"]) where span.attributes["server.address"] == nil and IsMatch(span.cache["full_url"]["url.domain"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
 - set(span.attributes["server.service.name"], span.attributes["server.address"]) where span.attributes["server.service.name"] == nil and span.attributes["server.address"] != nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or (span.kind == SPAN_KIND_CONSUMER and span.attributes["server.address"] != resource.attributes["service.name"]))

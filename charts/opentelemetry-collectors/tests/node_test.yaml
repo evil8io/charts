@@ -341,7 +341,9 @@ tests:
             receivers:
               - otlp
             processors:
+              - transform/service_name_aside
               - k8s_attributes
+              - transform/service_name_restore
               - resource/node
               - resource_detection/env
               - transform
@@ -393,7 +395,7 @@ tests:
     asserts:
       - template: templates/node/opentelemetrycollector.yaml
         equal:
-          path: spec.config.service.pipelines.traces.processors[5]
+          path: spec.config.service.pipelines.traces.processors[7]
           value: transform
       - template: templates/node/opentelemetrycollector.yaml
         contains:
@@ -515,11 +517,11 @@ tests:
     asserts:
       - template: templates/node/opentelemetrycollector.yaml
         equal:
-          path: spec.config.service.pipelines.logs.processors[0]
+          path: spec.config.service.pipelines.logs.processors[1]
           value: k8s_attributes/logs
       - template: templates/node/opentelemetrycollector.yaml
         equal:
-          path: spec.config.service.pipelines.logs.processors[1]
+          path: spec.config.service.pipelines.logs.processors[2]
           value: filter/excluded_container_logs
   - it: reads the exclusion keys from the pod before the namespace
     asserts:
@@ -566,7 +568,7 @@ tests:
           path: spec.config.processors["filter/excluded_container_logs"]
       - template: templates/node/opentelemetrycollector.yaml
         equal:
-          path: spec.config.service.pipelines.logs.processors[0]
+          path: spec.config.service.pipelines.logs.processors[1]
           value: k8s_attributes
   - it: masks the secrets in the log messages
     asserts:

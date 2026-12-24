@@ -393,6 +393,7 @@ matches the snapshot with aws and fargate enabled:
               - set(span.attributes["network.peer.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.peer.address"] == nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or span.kind == SPAN_KIND_CONSUMER)
               - set(span.attributes["network.local.address"], span.cache["address"]) where span.cache["address"] != nil and span.attributes["network.local.address"] == nil and span.kind == SPAN_KIND_SERVER
               - delete_key(span.attributes, "server.address") where span.cache["address"] != nil
+              - delete_key(span.attributes, "server.address") where span.kind != SPAN_KIND_CLIENT and span.kind != SPAN_KIND_PRODUCER and span.attributes["server.address"] == resource.attributes["k8s.pod.name"]
               - set(span.cache["full_url"], URL(span.attributes["url.full"])) where span.attributes["server.address"] == nil and span.attributes["url.full"] != nil and span.kind == SPAN_KIND_CLIENT
               - set(span.attributes["server.address"], span.cache["full_url"]["url.domain"]) where span.attributes["server.address"] == nil and IsMatch(span.cache["full_url"]["url.domain"], "^([A-Za-z0-9-]+\\.)*[A-Za-z][A-Za-z0-9-]*\\.?$")
               - set(span.attributes["server.service.name"], span.attributes["server.address"]) where span.attributes["server.service.name"] == nil and span.attributes["server.address"] != nil and (span.kind == SPAN_KIND_CLIENT or span.kind == SPAN_KIND_PRODUCER or (span.kind == SPAN_KIND_CONSUMER and span.attributes["server.address"] != resource.attributes["service.name"]))
@@ -428,6 +429,7 @@ matches the snapshot with aws and fargate enabled:
               - delete_matching_keys(resource.attributes, "^io\\.opentelemetry\\.discovery\\.logs[./]")
           - context: log
             statements:
+              - delete_key(log.attributes, "logtag") where log.attributes["log.file.path"] != nil
               - delete_key(log.attributes, "log.file.path")
       transform/log_severity:
         error_mode: ignore
@@ -513,6 +515,66 @@ matches the snapshot with aws and fargate enabled:
             statements:
               - set(attributes["service.name"], attributes["prometheus.scrape.job"]) where attributes["service.name"] == nil
               - delete_key(attributes, "prometheus.scrape.job")
+      transform/service_name_aside:
+        error_mode: ignore
+        log_statements:
+          - conditions:
+              - attributes["service.name"] != nil and attributes["service.name"] != ""
+            context: resource
+            statements:
+              - set(attributes["service.name.sent"], attributes["service.name"])
+              - delete_key(attributes, "service.name")
+        metric_statements:
+          - conditions:
+              - attributes["service.name"] != nil and attributes["service.name"] != ""
+            context: resource
+            statements:
+              - set(attributes["service.name.sent"], attributes["service.name"])
+              - delete_key(attributes, "service.name")
+        profile_statements:
+          - conditions:
+              - attributes["service.name"] != nil and attributes["service.name"] != ""
+            context: resource
+            statements:
+              - set(attributes["service.name.sent"], attributes["service.name"])
+              - delete_key(attributes, "service.name")
+        trace_statements:
+          - conditions:
+              - attributes["service.name"] != nil and attributes["service.name"] != ""
+            context: resource
+            statements:
+              - set(attributes["service.name.sent"], attributes["service.name"])
+              - delete_key(attributes, "service.name")
+      transform/service_name_restore:
+        error_mode: ignore
+        log_statements:
+          - conditions:
+              - attributes["service.name.sent"] != nil
+            context: resource
+            statements:
+              - set(attributes["service.name"], attributes["service.name.sent"]) where attributes["service.name"] == nil or attributes["service.name"] == "" or attributes["service.name.sent"] != attributes["k8s.pod.name"]
+              - delete_key(attributes, "service.name.sent")
+        metric_statements:
+          - conditions:
+              - attributes["service.name.sent"] != nil
+            context: resource
+            statements:
+              - set(attributes["service.name"], attributes["service.name.sent"]) where attributes["service.name"] == nil or attributes["service.name"] == "" or attributes["service.name.sent"] != attributes["k8s.pod.name"]
+              - delete_key(attributes, "service.name.sent")
+        profile_statements:
+          - conditions:
+              - attributes["service.name.sent"] != nil
+            context: resource
+            statements:
+              - set(attributes["service.name"], attributes["service.name.sent"]) where attributes["service.name"] == nil or attributes["service.name"] == "" or attributes["service.name.sent"] != attributes["k8s.pod.name"]
+              - delete_key(attributes, "service.name.sent")
+        trace_statements:
+          - conditions:
+              - attributes["service.name.sent"] != nil
+            context: resource
+            statements:
+              - set(attributes["service.name"], attributes["service.name.sent"]) where attributes["service.name"] == nil or attributes["service.name"] == "" or attributes["service.name.sent"] != attributes["k8s.pod.name"]
+              - delete_key(attributes, "service.name.sent")
     receivers:
       file_log:
         exclude: []
@@ -701,8 +763,10 @@ matches the snapshot with aws and fargate enabled:
           exporters:
             - otlp_http
           processors:
+            - transform/service_name_aside
             - k8s_attributes/logs
             - filter/excluded_container_logs
+            - transform/service_name_restore
             - resource/node
             - resource_detection/env
             - transform/delete_attributes
@@ -718,7 +782,9 @@ matches the snapshot with aws and fargate enabled:
           exporters:
             - otlp_http
           processors:
+            - transform/service_name_aside
             - k8s_attributes
+            - transform/service_name_restore
             - resource/node
             - resource_detection/env
             - batch
@@ -743,7 +809,9 @@ matches the snapshot with aws and fargate enabled:
           exporters:
             - otlp_http
           processors:
+            - transform/service_name_aside
             - k8s_attributes
+            - transform/service_name_restore
             - resource/node
             - resource_detection/env
             - transform
@@ -754,7 +822,9 @@ matches the snapshot with aws and fargate enabled:
             - otlp_http
           processors:
             - filter/drop_noisy_trace_urls
+            - transform/service_name_aside
             - k8s_attributes
+            - transform/service_name_restore
             - resource/node
             - resource_detection/env
             - batch
