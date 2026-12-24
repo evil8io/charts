@@ -1,7 +1,7 @@
 OpenTelemetry collectors in the namespace {{ .Release.Namespace }}:
-{{- range $key := list "node" "cluster" "events" }}
+{{- range $key := list "node" "nodeScraper" "cluster" "events" }}
 {{- if (index $.Values.collectors $key).enabled }}
-  {{ $key }}: {{ include "opentelemetry-collectors.collectorName" (dict "root" $ "key" $key) }}
+  {{ $key | kebabcase }}: {{ include "opentelemetry-collectors.collectorName" (dict "root" $ "key" $key) }}
 {{- end }}
 {{- end }}
 {{- if and .Values.aws.enabled .Values.aws.cloudwatch.enabled }}

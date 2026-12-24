@@ -25,9 +25,4 @@ subjects:
   - kind: ServiceAccount
     name: {{ $name }}
     namespace: {{ .Release.Namespace }}
-  {{- if .Values.collectors.node.targetAllocator.enabled }}
-  - kind: ServiceAccount
-    name: {{ $name }}-targetallocator
-    namespace: {{ .Release.Namespace }}
-  {{- end }}
 {{- end }}

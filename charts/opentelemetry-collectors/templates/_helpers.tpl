@@ -45,7 +45,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{- define "opentelemetry-collectors.collectorName" -}}
-{{- printf "%s-%s" (include "opentelemetry-collectors.fullname" .root) .key }}
+{{- printf "%s-%s" (include "opentelemetry-collectors.fullname" .root) (.key | kebabcase) }}
 {{- end }}
 
 {{- define "opentelemetry-collectors.clusterRoleName" -}}

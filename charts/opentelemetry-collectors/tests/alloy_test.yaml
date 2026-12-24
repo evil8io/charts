@@ -749,6 +749,18 @@ tests:
                   operator: NotIn
                   values:
                     - gateway
+  - it: keeps the profile receiver unready until it finds the pods of its node
+    set:
+      alloy.profileReceiver.enabled: true
+      alloy.pyroscope.endpoint: https://pyroscope.example.com
+    asserts:
+      - template: templates/alloy/profile-receiver.yaml
+        documentSelector:
+          path: kind
+          value: DaemonSet
+        equal:
+          path: spec.template.spec.containers[0].readinessProbe.initialDelaySeconds
+          value: 10
   - it: replaces a quarter of the pods of each DaemonSet at a time
     set:
       alloy.profileReceiver.enabled: true
@@ -760,15 +772,18 @@ tests:
           path: kind
           value: DaemonSet
         equal:
-          path: spec.updateStrategy.rollingUpdate.maxUnavailable
-          value: 25%
+          path: spec.updateStrategy.rollingUpdate
+          value:
+            maxSurge: 25%
+            maxUnavailable: 0
       - template: templates/alloy/profiler.yaml
         documentSelector:
           path: kind
           value: DaemonSet
         equal:
-          path: spec.updateStrategy.rollingUpdate.maxUnavailable
-          value: 25%
+          path: spec.updateStrategy.rollingUpdate
+          value:
+            maxUnavailable: 25%
   - it: does not add host.name to the profile of a pod
     set:
       alloy.profileReceiver.enabled: true

@@ -19,12 +19,13 @@ specs:
       - toEntities:
           - all
   {{- end }}
-  {{- range $key := list "cluster" "events" }}
+  {{- range $key := list "nodeScraper" "cluster" "events" }}
   {{- if (index $.Values.collectors $key).enabled }}
-  - description: {{ $fullname }}-{{ $key }}-collector
+  {{- $name := include "opentelemetry-collectors.collectorName" (dict "root" $ "key" $key) }}
+  - description: {{ $name }}-collector
     endpointSelector:
       matchLabels:
-        app.kubernetes.io/name: {{ $fullname }}-{{ $key }}-collector
+        app.kubernetes.io/name: {{ $name }}-collector
     egress:
       - toEntities:
           - all

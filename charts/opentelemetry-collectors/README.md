@@ -12,7 +12,8 @@
 
 | Collector | Runs as | Collects |
 |---|---|---|
-| node | DaemonSet | OTLP from the pods on its node, container logs, kubelet and cAdvisor metrics, and the targets of ServiceMonitor, PodMonitor, Probe, and ScrapeConfig objects |
+| node | DaemonSet | OTLP from the pods on its node |
+| node-scraper | DaemonSet | Container logs, kubelet and cAdvisor metrics, and the targets of ServiceMonitor, PodMonitor, Probe, and ScrapeConfig objects |
 | cluster | StatefulSet | The kube-apiserver, the Fargate kubelets, and the targets of monitors with the label `target: opentelemetry-cluster-collector` |
 | events | StatefulSet | Kubernetes events, as logs |
 | cloudwatch | StatefulSet | CloudWatch log groups (off by default) |
@@ -20,6 +21,14 @@
 | profiler | Alloy DaemonSet | eBPF CPU profiles (off by default) |
 
 Pods send OTLP to the Service `<fullname>-node-collector`, on port 4317 (gRPC) or 4318 (HTTP).
+
+## Updates
+
+During an update, the pods on a node always have an OTLP endpoint. The new pod of the node collector is ready before the old pod stops. An OTLP/HTTP client that keeps its connection open can lose about 2 seconds of data.
+
+The node-scraper collector continues each log file at its last position. A metrics target on the node can miss one scrape.
+
+During an update, each node needs free capacity for a second pod of the node collector and of the profile receiver. On a full node, Kubernetes evicts a pod with a lower priority.
 
 ## Container logs
 
@@ -33,6 +42,7 @@ To exclude the container logs of a pod, set the label or the annotation `io.open
 
 ## Prerequisites
 
+- Kubernetes 1.30 or later.
 - The [opentelemetry-operator](https://github.com/open-telemetry/opentelemetry-operator).
 - The Prometheus Operator CRDs: `ServiceMonitor`, `PodMonitor`, `Probe`, and `ScrapeConfig`.
 - On Azure, access from the collector pods to the instance metadata service at `169.254.169.254`.
@@ -63,11 +73,11 @@ exporter:
 | `droppedResourceAttributes` | see values.yaml | Resource attributes to drop from every signal. |
 | `resourceAttributes` | `{}` | Static resource attributes for every signal. |
 | `targetAllocator.scrapeInterval` | `30s` | Scrape interval. |
-| `collectors.<collector>.enabled` | `true` | Run the node, cluster, or events collector. |
+| `collectors.<collector>.enabled` | `true` | Run the `node`, `nodeScraper`, `cluster`, or `events` collector. |
 | `collectors.<collector>.configOverrides` | `{}` | Config to merge on top of the collector config. A list replaces the list in the config. |
-| `collectors.node.logs.enabled`, `kubelet.enabled`, `cadvisor.enabled`, `targetAllocator.enabled` | `true` | Collect the container logs, the kubelet metrics, the cAdvisor metrics, or the monitor targets. |
 | `collectors.node.traces.noisyUrlPatterns` | see values.yaml | URL patterns of the GET spans to drop. |
-| `collectors.node.fileStorage.maxSize` | `1073741824` | Maximum size of each storage file on the node, in bytes. |
+| `collectors.node.fileStorage.maxSize`, `collectors.nodeScraper.fileStorage.maxSize` | `1073741824` | Maximum size of each storage file on the node, in bytes. |
+| `collectors.nodeScraper.logs.enabled`, `kubelet.enabled`, `cadvisor.enabled`, `targetAllocator.enabled` | `true` | Collect the container logs, the kubelet metrics, the cAdvisor metrics, or the monitor targets. |
 | `collectors.cluster.targetAllocator.enabled` | `true` | Scrape the targets of monitors with the cluster collector label. |
 | `collectors.cluster.targetAllocator.allowNamespaces` | `[]` | More namespaces with monitors for the cluster collector. |
 | `collectors.cluster.scrapes.apiserver.enabled` | `true` | Scrape the kube-apiserver. |

@@ -23,11 +23,13 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  # With the default of one pod at a time, the rollout on a large cluster takes longer
-  # than the Helm timeout.
+  # The Service sends a profile only to the pod on the same node, so the old pod must run
+  # until the new pod is ready. With a surge of one pod at a time, the rollout on a large
+  # cluster takes longer than the Helm timeout.
   updateStrategy:
     rollingUpdate:
-      maxUnavailable: 25%
+      maxSurge: 25%
+      maxUnavailable: 0
   selector:
     matchLabels:
       {{- include "opentelemetry-collectors.alloy.selectorLabels" (dict "root" . "name" $name) | nindent 6 }}
@@ -58,10 +60,13 @@ spec:
               containerPort: 12345
             - name: pyroscope
               containerPort: {{ $v.port }}
+          # Alloy is ready before it finds the pods of the node, which takes 5 s. Until then, it
+          # drops each pushed profile.
           readinessProbe:
             httpGet:
               path: /-/ready
               port: http-metrics
+            initialDelaySeconds: 10
           {{- with $v.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

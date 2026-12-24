@@ -1,0 +1,82 @@
+{{- if .Values.collectors.nodeScraper.enabled }}
+{{- $v := .Values.collectors.nodeScraper }}
+{{- $name := include "opentelemetry-collectors.collectorName" (dict "root" . "key" "nodeScraper") }}
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.collectorLabels" . | nindent 4 }}
+  {{- with $v.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  mode: daemonset
+  daemonSetUpdateStrategy:
+    type: RollingUpdate
+    # Two collectors cannot use /var/lib/otelcol of one node at the same time.
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 25%
+  serviceAccount: {{ $name }}
+  image: {{ include "opentelemetry-collectors.image" (dict "root" . "image" .Values.image) | quote }}
+  {{- with .Values.featureGates }}
+  args:
+    feature-gates: {{ . }}
+  {{- end }}
+  {{- include "opentelemetry-collectors.podFields" (dict "root" . "collector" $v) | nindent 2 }}
+  # At start, the collector waits up to 10 minutes for the lock on the storage files.
+  startupProbe:
+    failureThreshold: 60
+  volumes:
+    - name: varlibotelcol
+      hostPath:
+        path: /var/lib/otelcol
+        type: DirectoryOrCreate
+    {{- if $v.logs.enabled }}
+    - name: varlogpods
+      hostPath:
+        path: /var/log/pods
+    - name: varlibdockercontainers
+      hostPath:
+        path: /var/lib/docker/containers
+    {{- end }}
+  volumeMounts:
+    - name: varlibotelcol
+      mountPath: /var/lib/otelcol
+    {{- if $v.logs.enabled }}
+    - name: varlogpods
+      mountPath: /var/log/pods
+      readOnly: true
+    - name: varlibdockercontainers
+      mountPath: /var/lib/docker/containers
+      readOnly: true
+    {{- end }}
+  {{- if $v.targetAllocator.enabled }}
+  targetAllocator:
+    enabled: true
+    image: {{ include "opentelemetry-collectors.targetAllocatorImage" . }}
+    {{- with $v.targetAllocator.resources }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    allocationStrategy: per-node
+    prometheusCR:
+      enabled: true
+      denyFSAccessThroughSMs: true
+      scrapeInterval: {{ .Values.targetAllocator.scrapeInterval | quote }}
+      {{- range $selector := list "podMonitorSelector" "serviceMonitorSelector" "probeSelector" "scrapeConfigSelector" }}
+      {{ $selector }}:
+        matchExpressions:
+          {{- range $key, $value := $.Values.collectors.cluster.targetAllocator.matchLabels }}
+          - key: {{ $key }}
+            operator: NotIn
+            values:
+              - {{ $value }}
+          {{- end }}
+      {{- end }}
+  {{- end }}
+  config:
+    {{- include "opentelemetry-collectors.mergeConfig" (dict "name" "nodeScraper" "base" (include "opentelemetry-collectors.nodeScraper.config" .) "overrides" $v.configOverrides) | nindent 4 }}
+{{- end }}

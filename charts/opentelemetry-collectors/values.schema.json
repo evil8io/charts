@@ -568,6 +568,76 @@
               },
               "type": "object"
             },
+            "configOverrides": {
+              "type": "object"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "fileStorage": {
+              "additionalProperties": false,
+              "properties": {
+                "maxSize": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "nodeSelector": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "podSecurityContext": {
+              "type": "object"
+            },
+            "priorityClassName": {
+              "type": "string"
+            },
+            "resources": {
+              "type": "object"
+            },
+            "securityContext": {
+              "type": "object"
+            },
+            "tolerations": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "traces": {
+              "additionalProperties": false,
+              "properties": {
+                "noisyUrlAttributes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "noisyUrlPatterns": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "nodeScraper": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
             "cadvisor": {
               "additionalProperties": false,
               "properties": {
@@ -646,24 +716,6 @@
                 "type": "object"
               },
               "type": "array"
-            },
-            "traces": {
-              "additionalProperties": false,
-              "properties": {
-                "noisyUrlAttributes": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "noisyUrlPatterns": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              },
-              "type": "object"
             }
           },
           "type": "object"

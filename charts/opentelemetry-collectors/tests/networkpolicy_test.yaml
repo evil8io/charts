@@ -45,6 +45,13 @@ tests:
               egress:
                 - toEntities:
                     - all
+            - description: opentelemetry-node-scraper-collector
+              endpointSelector:
+                matchLabels:
+                  app.kubernetes.io/name: opentelemetry-node-scraper-collector
+              egress:
+                - toEntities:
+                    - all
             - description: opentelemetry-cluster-collector
               endpointSelector:
                 matchLabels:
@@ -77,7 +84,7 @@ tests:
             description: opentelemetry-cloudwatch-collector
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[3].egress
+          path: specs[4].egress
           value:
             - toEntities:
                 - kube-apiserver
@@ -167,7 +174,7 @@ tests:
     asserts:
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[3].egress[1].toPorts[0].ports
+          path: specs[4].egress[1].toPorts[0].ports
           value:
             - port: "443"
               protocol: TCP
@@ -197,7 +204,7 @@ tests:
     asserts:
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[3].egress[1].toPorts[0].ports[1].port
+          path: specs[4].egress[1].toPorts[0].ports[1].port
           value: "80"
       - template: templates/networkpolicy.yaml
         documentIndex: 1
@@ -217,7 +224,7 @@ tests:
     asserts:
       - template: templates/ciliumnetworkpolicy.yaml
         lengthEqual:
-          path: specs[3].egress[1].toPorts[0].ports
+          path: specs[4].egress[1].toPorts[0].ports
           count: 1
       - template: templates/networkpolicy.yaml
         documentIndex: 1
@@ -248,7 +255,7 @@ tests:
     asserts:
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[3]
+          path: specs[4]
           value:
             description: alloy-profile-receiver
             endpointSelector:
@@ -270,7 +277,7 @@ tests:
                   - fd00:ec2::254/128
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[4]
+          path: specs[5]
           value:
             description: alloy-profiler
             endpointSelector:
@@ -293,7 +300,7 @@ tests:
     asserts:
       - template: templates/ciliumnetworkpolicy.yaml
         equal:
-          path: specs[3].ingress[0].toPorts[0].ports[0].port
+          path: specs[4].ingress[0].toPorts[0].ports[0].port
           value: "4041"
       - template: templates/networkpolicy.yaml
         documentIndex: 2
@@ -308,7 +315,7 @@ tests:
       - template: templates/ciliumnetworkpolicy.yaml
         lengthEqual:
           path: specs
-          count: 3
+          count: 4
       - template: templates/networkpolicy.yaml
         hasDocuments:
           count: 2

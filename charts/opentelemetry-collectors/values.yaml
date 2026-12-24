@@ -5,7 +5,7 @@ fullnameOverride: ""
 # -- Name of the cluster, the k8s.cluster.name resource attribute of every signal.
 clusterName: ""
 
-# -- Image of the node, cluster, and events collectors.
+# -- Image of the node, node-scraper, cluster, and events collectors.
 image:
   repository: otel/opentelemetry-collector-k8s
   tag: ""
@@ -29,8 +29,8 @@ selfTelemetry:
   # -- Sample ratio for the root spans of the collectors.
   tracesSampleRatio: 0.01
 
-# -- Static resource attributes, inserted on every signal of the node, cluster, and events
-# collectors.
+# -- Static resource attributes, inserted on every signal of the node, node-scraper, cluster, and
+# events collectors.
 resourceAttributes: {}
 
 targetAllocator:
@@ -42,7 +42,7 @@ targetAllocator:
 aws:
   # -- Adds the eks resource detector. The cloudwatch collector also needs aws.enabled to be true.
   enabled: false
-  # -- IAM role for the ServiceAccounts of the node, cluster, and events collectors (IRSA).
+  # -- IAM role for the ServiceAccounts of the node, node-scraper, cluster, and events collectors (IRSA).
   roleArn: ""
   fargate:
     # -- Keeps the collectors and the Alloy DaemonSets off the Fargate nodes.
@@ -126,7 +126,7 @@ aws:
     configOverrides: {}
 
 azure:
-  # -- Adds the aks and azure resource detectors to the node, cluster, and events collectors.
+  # -- Adds the aks and azure resource detectors to the node, node-scraper, cluster, and events collectors.
   enabled: false
 
 # -- Resource attributes that the transform processor deletes from traces, metrics, and logs.
@@ -145,26 +145,23 @@ droppedResourceAttributes:
   - process.pid
 
 collectors:
-  # -- The node collector, a DaemonSet.
+  # -- The node collector, a DaemonSet that receives OTLP from the pods of its node.
   node:
     enabled: true
     resources:
       requests:
         cpu: 50m
         memory: 100Mi
-    podSecurityContext: {}
+    podSecurityContext:
+      runAsUser: 10001
+      fsGroup: 10001
     securityContext:
       readOnlyRootFilesystem: true
-      runAsUser: 0
-      runAsGroup: 0
     priorityClassName: system-node-critical
     nodeSelector:
       kubernetes.io/os: linux
     tolerations:
       - operator: Exists
-    # -- The container logs of the node, from /var/log/pods.
-    logs:
-      enabled: true
     # -- The spans that the node collector receives.
     traces:
       # -- Span attributes that the filter/drop_noisy_trace_urls processor compares with noisyUrlPatterns.
@@ -185,12 +182,39 @@ collectors:
         - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(ping|version|metrics|prometheus)/?(?:[?#].*)?$'
         - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/(varz|connz|routez|gatewayz|leafz|subsz|jsz|accountz|accstatz)/?(?:[?#].*)?$'
         - '(?i)^(?:[a-z][a-z0-9+.-]*://[^/?#]*)?(?:/[^?#]*)?/[^?#/]*\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map)/?(?:[?#].*)?$'
+    fileStorage:
+      # -- Maximum size of each storage file, in bytes, in an emptyDir volume.
+      maxSize: 1073741824
+    # -- Deep-merged on top of the node collector config.
+    configOverrides: {}
+
+  # -- The node-scraper collector, a DaemonSet that reads the container logs and scrapes the metrics
+  # targets of its node.
+  nodeScraper:
+    enabled: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 100Mi
+    podSecurityContext: {}
+    securityContext:
+      readOnlyRootFilesystem: true
+      runAsUser: 0
+      runAsGroup: 0
+    priorityClassName: system-node-critical
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations:
+      - operator: Exists
+    # -- The container logs of the node, from /var/log/pods.
+    logs:
+      enabled: true
     kubelet:
       enabled: true
     cadvisor:
       enabled: true
     fileStorage:
-      # -- Maximum size of each storage file, in bytes, on the node root volume.
+      # -- Maximum size of each storage file, in bytes, in /var/lib/otelcol on the node.
       maxSize: 1073741824
     # -- The per-node target allocator.
     targetAllocator:
@@ -201,7 +225,7 @@ collectors:
         requests:
           cpu: 50m
           memory: 512Mi
-    # -- Deep-merged on top of the node collector config.
+    # -- Deep-merged on top of the node-scraper collector config.
     configOverrides: {}
 
   # -- The cluster collector, a StatefulSet.
@@ -210,10 +234,10 @@ collectors:
     replicas: 3
     resources:
       limits:
-        memory: 500Mi
+        memory: 300Mi
       requests:
         cpu: 50m
-        memory: 500Mi
+        memory: 300Mi
     podDisruptionBudget:
       minAvailable: 1
     podSecurityContext: {}
@@ -252,10 +276,10 @@ collectors:
     enabled: true
     resources:
       limits:
-        memory: 500Mi
+        memory: 100Mi
       requests:
         cpu: 50m
-        memory: 500Mi
+        memory: 100Mi
     podDisruptionBudget:
       maxUnavailable: 1
     podSecurityContext:
