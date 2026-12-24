@@ -182,6 +182,24 @@ tests:
       - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
         matchSnapshot:
           path: spec.config
+  - it: sets the severity of the logs of a log group
+    set:
+      aws.enabled: true
+      aws.cloudwatch.enabled: true
+      aws.cloudwatch.region: eu-west-1
+      aws.cloudwatch.sources.controlPlane.enabled: false
+      aws.cloudwatch.sources.fargate.enabled: false
+      aws.cloudwatch.logGroups:
+        extra:
+          name: /extra
+    asserts:
+      - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
+        contains:
+          path: spec.config.service.pipelines["logs/extra"].processors
+          content: transform/log_severity
+      - template: templates/aws/cloudwatch/opentelemetrycollector.yaml
+        exists:
+          path: spec.config.processors["transform/log_severity"]
   - it: masks the secrets in the messages of a log group
     set:
       aws.enabled: true

@@ -224,7 +224,7 @@ processors:
   {{- end }}
   transform/mask_secrets:
     {{- include "opentelemetry-collectors.secretMask" . | nindent 4 }}
-  {{- if or $v.sources.controlPlane.enabled $v.sources.fargate.enabled }}
+  {{- if or $v.sources.controlPlane.enabled $v.sources.fargate.enabled $v.logGroups }}
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
   {{- end }}
@@ -368,6 +368,7 @@ service:
       processors:
         - memory_limiter
         - transform/common_attributes
+        - transform/log_severity
         - transform/mask_secrets
         - batch
         - groupbyattrs
