@@ -837,6 +837,26 @@ entries:
   opentelemetry-collectors:
   - apiVersion: v2
     appVersion: 0.167.0
+    created: "2026-12-24T10:49:50.273454386Z"
+    dependencies:
+    - condition: kubeStateMetrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 9.2.0
+    - condition: nodeExporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 6.0.1
+    description: OpenTelemetry collectors and Alloy DaemonSets for the telemetry of
+      a Kubernetes cluster
+    digest: d72b818938d86d7d807e1b5fbdbb2963d3f6ba5914bdb11c4ed8df4baf5c13e9
+    name: opentelemetry-collectors
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.2.35/opentelemetry-collectors-0.2.35.tgz
+    version: 0.2.35
+  - apiVersion: v2
+    appVersion: 0.167.0
     created: "2026-12-22T17:00:48.814241284Z"
     dependencies:
     - condition: kubeStateMetrics.enabled
@@ -1376,6 +1396,17 @@ entries:
     - https://github.com/evil8io/charts/releases/download/opentelemetry-collectors-0.1.24/opentelemetry-collectors-0.1.24.tgz
     version: 0.1.24
   opentelemetry-gateway:
+  - apiVersion: v2
+    appVersion: 0.167.0
+    created: "2026-12-24T10:49:50.489682862Z"
+    description: OpenTelemetry gateway collectors, one per signal, managed by the
+      opentelemetry-operator
+    digest: b90b596d56c411b74309a4a11dc1091043d93bb97c430d4bdfcbac42db115222
+    name: opentelemetry-gateway
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-gateway-0.4.7/opentelemetry-gateway-0.4.7.tgz
+    version: 0.4.7
   - apiVersion: v2
     appVersion: 0.167.0
     created: "2026-12-22T20:10:03.457493372Z"
@@ -2184,4 +2215,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-23T09:46:45.839174909Z"
+generated: "2026-12-24T10:49:50.490044451Z"
