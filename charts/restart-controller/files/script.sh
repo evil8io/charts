@@ -12,11 +12,11 @@ state_configmap="${STATE_CONFIGMAP}"
 interval="${INTERVAL}"
 heartbeat=/tmp/heartbeat
 
-removal_label="${REMOVAL_LABEL}"
+removal_selectors="${REMOVAL_SELECTORS}"
 removal_annotation="${REMOVAL_ANNOTATION}"
 removal_settle="${REMOVAL_SETTLE}"
 
-crd_label="${CRD_LABEL}"
+crd_selectors="${CRD_SELECTORS}"
 crd_annotation="${CRD_ANNOTATION}"
 crd_settle="${CRD_SETTLE}"
 
@@ -25,7 +25,7 @@ timestamp_pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 state_loaded=false
 addresses=""
 removal_at=""
-removal_stored=""
+state_stored=""
 removal_handled=""
 crd_handled=""
 
@@ -43,9 +43,11 @@ function epoch() {
 }
 
 function load_state() {
-  local value
+  local state value
 
-  value="$(k --namespace="$NAMESPACE" get configmap "$state_configmap" -o json | jq -r '.data["apiserver-removal-at"] // ""')" || return 1
+  state="$(k --namespace="$NAMESPACE" get configmap "$state_configmap" -o json)" || return 1
+  value="$(jq -r '.data["apiserver-removal-at"] // ""' <<<"$state")" || return 1
+  addresses="$(jq -r '.data["apiserver-addresses"] // ""' <<<"$state")" || return 1
 
   if [[ -n "$value" && ! "$value" =~ $timestamp_pattern ]]; then
     logger "warn" "ignoring the invalid apiserver-removal-at value $value"
@@ -53,14 +55,14 @@ function load_state() {
   fi
 
   removal_at="$value"
-  removal_stored="$value"
+  state_stored="$removal_at $addresses"
   state_loaded=true
   logger "info" "loaded the state, apiserver-removal-at=$value"
 }
 
-function store_removal() {
+function store_state() {
   k --namespace="$NAMESPACE" get configmap "$state_configmap" -o json \
-    | jq --arg at "$removal_at" '.data["apiserver-removal-at"] = $at' \
+    | jq --arg at "$removal_at" --arg addresses "$addresses" '.data["apiserver-removal-at"] = $at | .data["apiserver-addresses"] = $addresses' \
     | k --namespace="$NAMESPACE" replace -f - >/dev/null
 }
 
@@ -84,10 +86,10 @@ function due() {
 }
 
 function restart_targets() {
-  local label="$1" annotation="$2" at="$3" targets patch kind ns name failed=0
+  local selector="$1" annotation="$2" at="$3" targets patch kind ns name failed=0
 
   targets="$(
-    k get deployments,statefulsets,daemonsets --all-namespaces --selector="$label=true" -o json \
+    k get deployments,statefulsets,daemonsets --all-namespaces --selector="$selector" -o json \
       | jq -r --arg annotation "$annotation" --arg at "$at" '
           .items[]
           | select(.kind != "StatefulSet" or .spec.updateStrategy.type != "OnDelete")
@@ -95,7 +97,7 @@ function restart_targets() {
           | [(.kind | ascii_downcase), .metadata.namespace, .metadata.name]
           | @tsv'
   )" || {
-    logger "warn" "cannot list the workloads with $label=true"
+    logger "warn" "cannot list the workloads with $selector"
     return 1
   }
 
@@ -111,6 +113,18 @@ function restart_targets() {
       failed=1
     fi
   done <<<"$targets"
+
+  return "$failed"
+}
+
+function restart_all() {
+  local selectors="$1" annotation="$2" at="$3" selector failed=0
+
+  while IFS= read -r selector; do
+    # With an empty selector, kubectl returns every workload.
+    [[ "$selector" =~ [^[:space:]] ]] || continue
+    restart_targets "$selector" "$annotation" "$at" || failed=1
+  done <<<"$selectors"
 
   return "$failed"
 }
@@ -160,9 +174,9 @@ function pass() {
 
   addresses="$current"
 
-  if [ -n "$removal_at" ] && [ "$removal_at" != "$removal_stored" ]; then
-    if store_removal; then
-      removal_stored="$removal_at"
+  if [ "$removal_at $addresses" != "$state_stored" ]; then
+    if store_state; then
+      state_stored="$removal_at $addresses"
     else
       logger "warn" "cannot update the configmap $state_configmap"
     fi
@@ -171,11 +185,11 @@ function pass() {
   now="$(date +%s)"
 
   if due "$removal_at" "$removal_handled" "$removal_settle" "$now"; then
-    restart_targets "$removal_label" "$removal_annotation" "$removal_at" && removal_handled="$removal_at"
+    restart_all "$removal_selectors" "$removal_annotation" "$removal_at" && removal_handled="$removal_at"
   fi
 
   if due "$crd_at" "$crd_handled" "$crd_settle" "$now"; then
-    restart_targets "$crd_label" "$crd_annotation" "$crd_at" && crd_handled="$crd_at"
+    restart_all "$crd_selectors" "$crd_annotation" "$crd_at" && crd_handled="$crd_at"
   fi
 }
 

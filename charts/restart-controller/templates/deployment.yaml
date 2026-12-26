@@ -55,14 +55,14 @@ spec:
               value: {{ include "restart-controller.stateName" . | quote }}
             - name: INTERVAL
               value: {{ .Values.intervalSeconds | quote }}
-            - name: REMOVAL_LABEL
-              value: {{ .Values.triggers.apiserverRemoval.label | quote }}
+            - name: REMOVAL_SELECTORS
+              value: {{ include "restart-controller.selectors" .Values.triggers.apiserverRemoval | quote }}
             - name: REMOVAL_ANNOTATION
               value: {{ .Values.triggers.apiserverRemoval.annotation | quote }}
             - name: REMOVAL_SETTLE
               value: {{ .Values.triggers.apiserverRemoval.settleSeconds | quote }}
-            - name: CRD_LABEL
-              value: {{ .Values.triggers.crdChange.label | quote }}
+            - name: CRD_SELECTORS
+              value: {{ include "restart-controller.selectors" .Values.triggers.crdChange | quote }}
             - name: CRD_ANNOTATION
               value: {{ .Values.triggers.crdChange.annotation | quote }}
             - name: CRD_SETTLE

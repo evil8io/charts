@@ -11,10 +11,12 @@ intervalSeconds: 15
 triggers:
   apiserverRemoval:
     label: restart.autopilot.kubernetes.io/on-apiserver-removal
+    extraSelectors: []
     annotation: restart.autopilot.kubernetes.io/apiserver-removal-at
     settleSeconds: 0
   crdChange:
     label: restart.autopilot.kubernetes.io/on-crd-change
+    extraSelectors: []
     annotation: restart.autopilot.kubernetes.io/crd-change-at
     settleSeconds: 120
 

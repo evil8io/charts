@@ -39,3 +39,10 @@ The name of the ConfigMap that has the controller state, and of its Role and Rol
 {{- define "restart-controller.stateName" -}}
 {{- printf "%s-state" (include "restart-controller.fullname" .) }}
 {{- end }}
+
+{{/*
+The label selectors of a trigger, one per line.
+*/}}
+{{- define "restart-controller.selectors" -}}
+{{- prepend (.extraSelectors | default list) (printf "%s=true" .label) | join "\n" }}
+{{- end }}

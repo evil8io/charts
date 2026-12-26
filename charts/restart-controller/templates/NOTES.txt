@@ -4,6 +4,13 @@
   {{ .Values.triggers.crdChange.label }}
 
 Put the label on the workload object, not on the pod template.
+{{- with concat (.Values.triggers.apiserverRemoval.extraSelectors | default list) (.Values.triggers.crdChange.extraSelectors | default list) | uniq }}
+
+It also restarts the workloads that match one of these label selectors:
+{{ range . }}
+  {{ . }}
+{{- end }}
+{{- end }}
 
 Show the log:
   kubectl --namespace {{ .Release.Namespace }} logs deployment/{{ include "restart-controller.fullname" . }}
