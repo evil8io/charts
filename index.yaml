@@ -1513,6 +1513,16 @@ entries:
     version: 0.1.0
   restart-controller:
   - apiVersion: v2
+    created: "2026-12-26T18:19:47.589381968Z"
+    description: Restart subscribed workloads when an API server leaves or a CRD is
+      created
+    digest: c9d1934acac07e6099b1acfa953a62a33789118e405bdafac768a18069b5256d
+    name: restart-controller
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/restart-controller-0.1.6/restart-controller-0.1.6.tgz
+    version: 0.1.6
+  - apiVersion: v2
     created: "2026-12-21T23:02:12.105618269Z"
     description: Restart subscribed workloads when an API server leaves or a CRD is
       created
@@ -1695,4 +1705,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-24T14:21:58.480673895Z"
+generated: "2026-12-26T18:19:47.589678936Z"
