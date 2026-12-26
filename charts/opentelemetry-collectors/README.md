@@ -34,6 +34,28 @@ During an update, each node needs free capacity for a second pod of the node col
 
 To exclude the container logs of a pod, set the label or the annotation `io.opentelemetry.discovery.logs/enabled: "false"` on the pod or on its namespace. For one container, set `io.opentelemetry.discovery.logs.<container>/enabled` on the pod. The value of a container has priority over the value of the pod. The value of the pod has priority over the value of the namespace.
 
+## Other monitoring stacks
+
+Use one source per cluster for the metrics of kube-state-metrics, the kubelet, cAdvisor, the kube-apiserver, and node-exporter. With a second source, for example kube-prometheus-stack, a query can count each object twice.
+
+- With `kubeStateMetrics.enabled`, the node-scraper collector drops the metrics of another kube-state-metrics installation. It keeps the custom resource metrics with the default prefix `kube_customresource`. To add an object label to the metrics, set `kube-state-metrics.metricLabelsAllowlist` in this chart.
+- With `nodeExporter.enabled`, disable each other node-exporter in the cluster. Each installation needs port 9100 of the node, so only one of the pods can run on a node.
+- To use another node-exporter in place of the one in this chart, set `nodeExporter.enabled` to `false`. Then copy `podAnnotations`, `defaultArgs`, `extraArgs`, and `prometheus.monitor` from `prometheus-node-exporter` in the `values.yaml` of this chart to the other installation.
+- When a Prometheus server in the cluster also writes to the backend, drop these metrics in its remote write configuration. For example, for the `Prometheus` object of kube-prometheus-stack:
+
+```yaml
+remoteWrite:
+  - url: https://metrics.example.com/api/v1/push
+    writeRelabelConfigs:
+      - action: drop
+        regex: (.+/)?(kube-state-metrics|kubelet|(kube-)?apiserver|node-exporter)
+        sourceLabels: [job]
+      # The results of the recording rules on these metrics.
+      - action: drop
+        regex: .*:(apiserver|container|kube|kubelet|node)_.+|apiserver_request:.+
+        sourceLabels: [__name__]
+```
+
 ## Profiles
 
 - To pull the profiles of a pod, annotate it with `profiles.grafana.com/<type>.scrape: "true"` and `profiles.grafana.com/<type>.port_name` (or `.port`). The types are `memory`, `cpu`, `goroutine`, `block`, `mutex`, and `fgprof`. Optional fields are `path`, `scheme`, and `container`. Set `container` when a pod with more than one container uses `port`.

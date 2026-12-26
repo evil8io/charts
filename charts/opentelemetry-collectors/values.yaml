@@ -265,7 +265,8 @@ collectors:
       # -- Namespaces of the ServiceMonitor, PodMonitor, Probe, and ScrapeConfig objects, next
       # to the release namespace.
       allowNamespaces: []
-      # -- Labels of the objects that the cluster collector scrapes.
+      # -- Labels of the objects that the cluster collector scrapes. Set the same labels in
+      # kube-state-metrics.prometheus.monitor.additionalLabels.
       matchLabels:
         target: opentelemetry-cluster-collector
     # -- Deep-merged on top of the cluster collector config.

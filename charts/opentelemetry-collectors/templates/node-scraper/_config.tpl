@@ -6,6 +6,7 @@ The config of the node-scraper collector.
 {{- $metrics := or $v.kubelet.enabled $v.cadvisor.enabled $v.targetAllocator.enabled }}
 {{- $detection := include "opentelemetry-collectors.resourceDetection" (dict "root" . "scope" "node") }}
 {{- $global := include "opentelemetry-collectors.resourceGlobal" . }}
+{{- $dropKubeStateMetrics := eq (include "opentelemetry-collectors.clusterScrapesKubeStateMetrics" .) "true" }}
 receivers:
   {{- if $v.logs.enabled }}
   file_log:
@@ -124,6 +125,14 @@ processors:
     {{- include "opentelemetry-collectors.scrapeJobAside" . | nindent 4 }}
   transform/scrape_job_fallback:
     {{- include "opentelemetry-collectors.scrapeJobFallback" . | nindent 4 }}
+  {{- if $dropKubeStateMetrics }}
+  # Another kube-state-metrics installation reports the same objects, so a query counts them twice.
+  filter/other_kube_state_metrics:
+    error_mode: ignore
+    metric_conditions:
+      - IsMatch(metric.name, "^kube_({{ include "opentelemetry-collectors.kubeStateMetricsKinds" . }})(_|$$)")
+      - metric.name == "up" and resource.attributes["service.name"] == "kube-state-metrics"
+  {{- end }}
   resource/node:
     {{- include "opentelemetry-collectors.resourceNode" . | nindent 4 }}
   {{- with $detection }}
@@ -194,6 +203,9 @@ service:
         - transform/scrape_job_aside
         - k8s_attributes
         - transform/scrape_job_fallback
+        {{- if $dropKubeStateMetrics }}
+        - filter/other_kube_state_metrics
+        {{- end }}
         - resource/node
         {{- if $detection }}
         - resource_detection/env

@@ -289,6 +289,47 @@ before the namespace and keeps the first value.
 {{- end }}
 
 {{/*
+Is "true" when the cluster collector scrapes our kube-state-metrics installation. Otherwise, the node-scraper
+collector can scrape it, so it must not drop the metrics.
+*/}}
+{{- define "opentelemetry-collectors.clusterScrapesKubeStateMetrics" -}}
+{{- $cluster := .Values.collectors.cluster -}}
+{{- $scraped := and .Values.kubeStateMetrics.enabled $cluster.enabled $cluster.targetAllocator.enabled -}}
+{{- $labels := (index .Values "kube-state-metrics").prometheus.monitor.additionalLabels | default dict -}}
+{{- range $key, $value := $cluster.targetAllocator.matchLabels -}}
+{{- if ne (get $labels $key) $value -}}
+{{- $scraped = false -}}
+{{- end -}}
+{{- end -}}
+{{- $scraped -}}
+{{- end }}
+
+{{/*
+The object kinds in the metric names of our kube-state-metrics installation, as a regex. For example, the
+entry networkpolicies of kube-state-metrics.collectors is the kind networkpolicy of kube_networkpolicy_labels.
+*/}}
+{{- define "opentelemetry-collectors.kubeStateMetricsKinds" -}}
+{{- $values := index .Values "kube-state-metrics" }}
+{{- $collectors := list }}
+{{- range $values.collectors }}
+{{- if not (has . ($values.collectorsExclude | default list)) }}
+{{- $collectors = append $collectors . }}
+{{- end }}
+{{- end }}
+{{- $kinds := list }}
+{{- range concat $collectors ($values.collectorsExtra | default list) | uniq }}
+{{- if hasSuffix "sses" . }}
+{{- $kinds = append $kinds (trimSuffix "es" .) }}
+{{- else if hasSuffix "ies" . }}
+{{- $kinds = append $kinds (printf "%sy" (trimSuffix "ies" .)) }}
+{{- else }}
+{{- $kinds = append $kinds (trimSuffix "s" .) }}
+{{- end }}
+{{- end }}
+{{- join "|" $kinds }}
+{{- end }}
+
+{{/*
 The prometheus receiver sets service.name to the scrape job. k8s_attributes sets service.name only
 when it is missing, so we move the job of a scraped pod aside before k8s_attributes. The series of
 the pod then have the service.name of its logs and traces. We keep the job of a series with another

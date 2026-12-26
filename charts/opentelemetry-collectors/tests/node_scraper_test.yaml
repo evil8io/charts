@@ -315,6 +315,58 @@ tests:
               operator: NotIn
               values:
                 - custom-cluster-collector
+  - it: drops the metrics of another kube-state-metrics installation when the chart installs kube-state-metrics
+    set:
+      kubeStateMetrics.enabled: true
+      kube-state-metrics:
+        collectors:
+          - endpoints
+          - ingresses
+          - leases
+          - networkpolicies
+          - pods
+          - secrets
+          - storageclasses
+        collectorsExtra:
+          - ingressclasses
+        collectorsExclude:
+          - secrets
+    template: templates/node-scraper/opentelemetrycollector.yaml
+    asserts:
+      - equal:
+          path: spec.config.processors["filter/other_kube_state_metrics"].metric_conditions
+          value:
+            - IsMatch(metric.name, "^kube_(endpoint|ingress|lease|networkpolicy|pod|storageclass|ingressclass)(_|$$)")
+            - metric.name == "up" and resource.attributes["service.name"] == "kube-state-metrics"
+      - equal:
+          path: spec.config.service.pipelines.metrics.processors[2]
+          value: transform/scrape_job_fallback
+      - equal:
+          path: spec.config.service.pipelines.metrics.processors[3]
+          value: filter/other_kube_state_metrics
+  - it: keeps the kube-state-metrics metrics when the cluster collector is disabled
+    set:
+      kubeStateMetrics.enabled: true
+      collectors.cluster.enabled: false
+    template: templates/node-scraper/opentelemetrycollector.yaml
+    asserts: &keepsKubeStateMetrics
+      - notExists:
+          path: spec.config.processors["filter/other_kube_state_metrics"]
+      - notContains:
+          path: spec.config.service.pipelines.metrics.processors
+          content: filter/other_kube_state_metrics
+  - it: keeps the kube-state-metrics metrics when the target allocator of the cluster collector is disabled
+    set:
+      kubeStateMetrics.enabled: true
+      collectors.cluster.targetAllocator.enabled: false
+    template: templates/node-scraper/opentelemetrycollector.yaml
+    asserts: *keepsKubeStateMetrics
+  - it: keeps the kube-state-metrics metrics when our monitor does not have the labels of the cluster collector
+    set:
+      kubeStateMetrics.enabled: true
+      collectors.cluster.targetAllocator.matchLabels.target: custom-cluster-collector
+    template: templates/node-scraper/opentelemetrycollector.yaml
+    asserts: *keepsKubeStateMetrics
   - it: moves the scrape job aside before k8s_attributes
     asserts:
       - template: templates/node-scraper/opentelemetrycollector.yaml
