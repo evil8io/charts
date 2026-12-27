@@ -13,7 +13,7 @@ receivers:
     include:
       - /var/log/pods/*/*/*.log
     exclude: []
-    start_at: end
+    start_at: beginning
     retry_on_failure:
       enabled: true
     storage: file_storage

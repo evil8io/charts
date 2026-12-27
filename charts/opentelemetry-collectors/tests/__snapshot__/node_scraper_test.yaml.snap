@@ -387,7 +387,7 @@ matches the snapshot with aws and fargate enabled:
         retry_on_failure:
           enabled: true
         skip_unmodified_files: true
-        start_at: end
+        start_at: beginning
         storage: file_storage
       prometheus:
         config:
