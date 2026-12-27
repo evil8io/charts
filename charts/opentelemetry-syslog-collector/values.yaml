@@ -211,7 +211,7 @@ config:
             - merge_maps(log.attributes, log.cache["sdata"], "insert") where log.cache["sdata"] != nil
             - set(log.body, log.attributes["syslog.message"])
             - set(log.attributes["host.name"], log.attributes["syslog.host"]) where log.attributes["syslog.host"] != nil
-            - set(log.attributes["service.name"], log.attributes["syslog.program"]) where log.attributes["syslog.program"] != nil
+            - set(log.attributes["service.name"], log.attributes["syslog.program"]) where IsMatch(log.attributes["syslog.program"], "^[_./%(-]{0,2}[A-Za-z][\\w./%()@$:\\]-]{0,63}$")
             - set(log.attributes["syslog.proc_id"], log.attributes["syslog.pid"]) where log.attributes["syslog.pid"] != nil
             - set(log.attributes["network.peer.address"], log.attributes["syslog.sourceip"]) where log.attributes["syslog.sourceip"] != nil
             - set(log.attributes["network.peer.port"], log.attributes["syslog.sourceport"]) where log.attributes["syslog.sourceport"] != nil
@@ -230,7 +230,7 @@ config:
             - delete_key(log.attributes, "syslog.sourceip")
             - delete_key(log.attributes, "syslog.sourceport")
             - delete_key(log.attributes, "syslog.msgformat")
-            - delete_key(log.attributes, "syslog.program")
+            - delete_key(log.attributes, "syslog.program") where log.attributes["service.name"] == log.attributes["syslog.program"]
             - set(log.attributes["syslog.timestamp"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc3164"
             - set(log.time_unix_nano, log.observed_time_unix_nano) where log.attributes["network.protocol.version"] == "rfc3164"
             - set(log.attributes["syslog.timestamp"], log.time_unix_nano) where log.attributes["network.protocol.version"] == "rfc5424" and log.time_unix_nano > log.observed_time_unix_nano
