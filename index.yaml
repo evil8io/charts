@@ -1171,6 +1171,16 @@ entries:
     version: 0.1.0
   opentelemetry-syslog-collector:
   - apiVersion: v2
+    created: "2026-12-27T15:42:36.671549376Z"
+    description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
+      by the opentelemetry-operator
+    digest: ff3d3b1770d114e53153a1c895c27b3740728da51cdab692f22890c3ba820215
+    name: opentelemetry-syslog-collector
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/opentelemetry-syslog-collector-0.5.44/opentelemetry-syslog-collector-0.5.44.tgz
+    version: 0.5.44
+  - apiVersion: v2
     created: "2026-12-21T23:02:11.920852072Z"
     description: Syslog collector with syslog-ng and OpenTelemetry Collector, managed
       by the opentelemetry-operator
@@ -1745,4 +1755,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-27T14:25:37.493379921Z"
+generated: "2026-12-27T15:42:36.671818585Z"
