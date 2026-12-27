@@ -34,7 +34,7 @@ receivers:
         source_identifier: attributes["log.source"]
         is_first_entry: >-
           body matches "^[^\\s]" and not (body matches
-          "^(Caused by: |Traceback \\(most recent call last\\):|During handling of the above exception|The above exception was the direct cause|\\[signal |goroutine \\d+ \\[|created by |[\\w./*()-]+\\(.*\\)$)")
+          "^(Caused by: |Traceback \\(most recent call last\\):|During handling of the above exception|The above exception was the direct cause|\\[signal |goroutine \\d+ \\[|created by |--- End of |\\}$|Stack trace:$|#\\d+ |[\\w./*()-]+\\(.*\\)$)")
         combine_with: "\n"
         max_log_size: 102400
         force_flush_period: 1s
