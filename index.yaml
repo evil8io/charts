@@ -43,6 +43,15 @@ entries:
     version: 0.1.0
   gvisor:
   - apiVersion: v2
+    created: "2026-12-29T18:27:20.786345601Z"
+    description: Install gVisor on each selected node and add its runtime to containerd
+    digest: 977381bf2e53c98993527928be11db7e0c6af1455e13eafca4b7fb4475545ee6
+    name: gvisor
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/gvisor-0.1.4/gvisor-0.1.4.tgz
+    version: 0.1.4
+  - apiVersion: v2
     created: "2026-12-21T23:02:10.410860641Z"
     description: Install gVisor on each selected node and add its runtime to containerd
     digest: 6e077cb67c7ecf4e456c0903c60d714ad2b891a7c6aca90d7050920462ab6dc2
@@ -142,6 +151,17 @@ entries:
   node-local-dns:
   - apiVersion: v2
     appVersion: 1.26.8
+    created: "2026-12-29T18:27:20.986554843Z"
+    description: NodeLocal DNSCache on each Linux node, for Cilium local redirect
+      mode
+    digest: 079482258422a25e43276d657a9a4919836481245493d14cd72c4437665f7bfa
+    name: node-local-dns
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-local-dns-0.2.5/node-local-dns-0.2.5.tgz
+    version: 0.2.5
+  - apiVersion: v2
+    appVersion: 1.26.8
     created: "2026-12-21T23:02:10.947067585Z"
     description: NodeLocal DNSCache on each Linux node, for Cilium local redirect
       mode
@@ -229,6 +249,15 @@ entries:
     - https://github.com/evil8io/charts/releases/download/node-local-dns-0.1.0/node-local-dns-0.1.0.tgz
     version: 0.1.0
   node-sysctl:
+  - apiVersion: v2
+    created: "2026-12-29T18:27:21.221476199Z"
+    description: Set kernel parameters (sysctls) on each selected node
+    digest: cb56328fa8c94aceb9489fa2046480d3619d000d9a20ac09c7287babc3dbd4fe
+    name: node-sysctl
+    type: application
+    urls:
+    - https://github.com/evil8io/charts/releases/download/node-sysctl-0.1.5/node-sysctl-0.1.5.tgz
+    version: 0.1.5
   - apiVersion: v2
     created: "2026-12-21T23:02:11.181679928Z"
     description: Set kernel parameters (sysctls) on each selected node
@@ -1775,4 +1804,4 @@ entries:
     urls:
     - https://github.com/evil8io/charts/releases/download/simple-hook-1.1.0/simple-hook-1.1.0.tgz
     version: 1.1.0
-generated: "2026-12-27T23:18:28.961037218Z"
+generated: "2026-12-29T18:27:21.221820823Z"
