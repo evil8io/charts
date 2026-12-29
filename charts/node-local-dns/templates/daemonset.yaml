@@ -150,19 +150,24 @@ spec:
           {{- end }}
           command:
             - /bin/sh
-            - -euxc
+            - -euxo
+            - pipefail
+            - -c
             - |
               for i in `seq 1 120`; do
                 timeout 1s getent hosts kubernetes.default.svc.cluster.local. && break
                 sleep 1
               done
               for i in `seq 1 120`; do
-                out=$(kubectl taint node "$K8S_NODE_NAME" {{ .Values.taintRemover.taint }}- 2>&1) && break
-                echo "$out"
-                case "$out" in
-                  *"not found"*) break ;;
-                esac
-                sleep 5
+                patch="$(
+                  kubectl get node "$K8S_NODE_NAME" --output json | jq --compact-output '
+                    .spec.taints // [] | to_entries | map(select(.value.key == env.TAINT))[0] // empty
+                    | "/spec/taints/\(.key)" as $path
+                    | [{op: "test", path: $path, value: .value}, {op: "remove", path: $path}]
+                  '
+                )" || { sleep 5; continue; }
+                [ -n "$patch" ] || break
+                kubectl patch node "$K8S_NODE_NAME" --type json --patch "$patch" || sleep 5
               done
               exec sleep infinity
           env:
@@ -171,6 +176,8 @@ spec:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: spec.nodeName
+            - name: TAINT
+              value: {{ .Values.taintRemover.taint | quote }}
         {{- end }}
       volumes:
         - name: tmp

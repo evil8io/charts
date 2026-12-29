@@ -79,15 +79,20 @@ spec:
           image: {{ include "gvisor.image" . }}
           command:
             - /bin/sh
-            - -euc
+            - -euo
+            - pipefail
+            - -c
             - |
               for attempt in $(seq 1 60); do
-                out="$(kubectl taint node "$K8S_NODE_NAME" {{ printf "%s-" .Values.taintRemover.taint | quote }} 2>&1)" && exit 0
-                echo "$out"
-                case "$out" in
-                  *"not found"*) exit 0 ;;
-                esac
-                sleep 5
+                patch="$(
+                  kubectl get node "$K8S_NODE_NAME" --output json | jq --compact-output '
+                    .spec.taints // [] | to_entries | map(select(.value.key == env.TAINT))[0] // empty
+                    | "/spec/taints/\(.key)" as $path
+                    | [{op: "test", path: $path, value: .value}, {op: "remove", path: $path}]
+                  '
+                )" || { sleep 5; continue; }
+                [ -n "$patch" ] || exit 0
+                kubectl patch node "$K8S_NODE_NAME" --type json --patch "$patch" || sleep 5
               done
               exit 1
           env:
@@ -96,6 +101,8 @@ spec:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: spec.nodeName
+            - name: TAINT
+              value: {{ .Values.taintRemover.taint | quote }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

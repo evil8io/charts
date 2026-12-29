@@ -37,7 +37,7 @@ give the nodes the taint `taintRemover.taint` as a startup taint and set
 | Key | Default | Description |
 |---|---|---|
 | `sysctls` | none, required | The kernel parameters, each with a `name` and a `value`. |
-| `image.repository` | `dtzar/helm-kubectl` | The image of all containers. It needs `nsenter`, `sh`, `sleep`, and `kubectl`. |
+| `image.repository` | `dtzar/helm-kubectl` | The image of all containers. The image needs `nsenter`, `sh`, and `sleep`. For the taint remover, the image also needs `seq`, `jq`, and `kubectl`. |
 | `nodeSelector` | `kubernetes.io/os: linux` | The node selector of the pods. |
 | `affinity` | `{}` | The affinity of the pods. |
 | `tolerations` | a toleration for each taint | The tolerations of the pods. Keep a toleration for `taintRemover.taint`. |

@@ -49,7 +49,7 @@ To get a new `gvisor.version` on a node, replace the node.
 |---|---|---|
 | `gvisor.version` | none, required | The gVisor release, for example `"20261116.0"`. Write the value in quotes. Without quotes, the YAML parser reads the value as a number. Helm then rejects the value. |
 | `containerd.configPath` | `/etc/containerd/config.toml` | The containerd configuration file on the node. |
-| `image.repository` | `dtzar/helm-kubectl` | The image of all containers. The image needs `nsenter` and `sleep`. For the taint remover, the image also needs `sh`, `seq`, and `kubectl`. |
+| `image.repository` | `dtzar/helm-kubectl` | The image of all containers. The image needs `nsenter` and `sleep`. For the taint remover, the image also needs `sh`, `seq`, `jq`, and `kubectl`. |
 | `nodeSelector` | `kubernetes.io/os: linux` | The node selector of the pods. |
 | `affinity` | `{}` | The affinity of the pods. |
 | `tolerations` | a toleration for each taint | The tolerations of the pods. Helm replaces the list as a whole. When you set the list, keep a toleration for `taintRemover.taint`. Without it, Kubernetes does not schedule the pod on a new node. The startup taint then stays on the node. |
