@@ -214,6 +214,7 @@ processors:
       - context: resource
         statements:
           - set(resource.attributes["cloud.platform"], "aws_eks")
+          - set(resource.attributes["service.namespace"], "aws/eks")
           - set(resource.attributes["service.name"], resource.attributes["cloudwatch.log.stream"]) where resource.attributes["cloudwatch.log.stream"] != nil
           - >-
             replace_pattern(
@@ -224,6 +225,9 @@ processors:
   {{- end }}
   transform/mask_secrets:
     {{- include "opentelemetry-collectors.secretMask" . | nindent 4 }}
+    {{- if $v.sources.cloudfront.enabled }}
+    {{- list "url.path" "url.query" "http.request.header.referer" | include "opentelemetry-collectors.secretMaskAttributes" | nindent 4 }}
+    {{- end }}
   {{- if or $v.sources.controlPlane.enabled $v.sources.fargate.enabled $v.logGroups }}
   transform/log_severity:
     {{- include "opentelemetry-collectors.logSeverity" . | nindent 4 }}
@@ -234,6 +238,7 @@ processors:
     log_statements:
       - context: resource
         statements:
+          - set(resource.attributes["service.namespace"], "aws/cloudfront")
           - set(resource.attributes["service.name"], "cloudfront-access-logs")
           - set(resource.attributes["service.instance.id"], resource.attributes["cloudwatch.log.stream"]) where resource.attributes["cloudwatch.log.stream"] != nil
       - context: log

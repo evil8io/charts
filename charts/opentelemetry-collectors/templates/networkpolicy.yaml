@@ -16,6 +16,7 @@ spec:
         operator: NotIn
         values:
           - {{ $fullname }}-cloudwatch-collector
+          - {{ $fullname }}-eventhub-collector
   policyTypes:
     - Egress
   egress:
@@ -47,6 +48,45 @@ spec:
         - port: 6443
           protocol: TCP
         {{- if not (has (include "opentelemetry-collectors.exporterPort" .) (list "443" "6443")) }}
+        - port: {{ include "opentelemetry-collectors.exporterPort" . }}
+          protocol: TCP
+        {{- end }}
+    {{- if .Values.collectors.node.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $fullname }}-node-collector
+      ports:
+        - port: 4317
+          protocol: TCP
+    {{- end }}
+{{- end }}
+{{- if and .Values.azure.enabled .Values.azure.eventhub.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-eventhub-collector
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $fullname }}-eventhub-collector
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - ports:
+        - port: 443
+          protocol: TCP
+        - port: 9093
+          protocol: TCP
+        {{- if not (has (include "opentelemetry-collectors.exporterPort" .) (list "443" "9093")) }}
         - port: {{ include "opentelemetry-collectors.exporterPort" . }}
           protocol: TCP
         {{- end }}

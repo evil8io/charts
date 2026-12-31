@@ -392,6 +392,112 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "eventhub": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "autoscaling": {
+              "additionalProperties": false,
+              "properties": {
+                "keda": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "maxReplicas": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "minReplicas": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "targetCPUUtilizationPercentage": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "clientId": {
+              "type": "string"
+            },
+            "configOverrides": {
+              "type": "object"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "hubs": {
+              "additionalProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "namespace": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "image": {
+              "additionalProperties": false,
+              "properties": {
+                "repository": {
+                  "type": "string"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "nodeSelector": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "podDisruptionBudget": {
+              "type": "object"
+            },
+            "podSecurityContext": {
+              "type": "object"
+            },
+            "priorityClassName": {
+              "type": "string"
+            },
+            "replicas": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "resources": {
+              "type": "object"
+            },
+            "securityContext": {
+              "type": "object"
+            },
+            "tolerations": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

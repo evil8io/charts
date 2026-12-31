@@ -1,0 +1,33 @@
+{{- if and .Values.azure.enabled .Values.azure.eventhub.enabled }}
+{{- $v := .Values.azure.eventhub }}
+{{- $name := include "opentelemetry-collectors.collectorName" (dict "root" . "key" "eventhub") }}
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.collectorLabels" . | nindent 4 }}
+    azure.workload.identity/use: "true"
+  {{- with $v.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  mode: deployment
+  {{- if not $v.autoscaling.keda.enabled }}
+  replicas: {{ $v.replicas }}
+  {{- end }}
+  serviceAccount: {{ $name }}
+  image: {{ include "opentelemetry-collectors.image" (dict "root" . "image" $v.image) | quote }}
+  {{- with .Values.featureGates }}
+  args:
+    feature-gates: {{ . }}
+  {{- end }}
+  {{- with $v.podDisruptionBudget }}
+  podDisruptionBudget:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- include "opentelemetry-collectors.podFields" (dict "root" . "collector" $v) | nindent 2 }}
+  config:
+    {{- include "opentelemetry-collectors.mergeConfig" (dict "name" "eventhub" "base" (include "opentelemetry-collectors.eventhub.config" .) "overrides" $v.configOverrides) | nindent 4 }}
+{{- end }}

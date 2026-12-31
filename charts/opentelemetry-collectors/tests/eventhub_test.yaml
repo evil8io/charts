@@ -1,0 +1,146 @@
+---
+suite: eventhub collector
+
+templates:
+  - templates/azure/eventhub/opentelemetrycollector.yaml
+  - templates/azure/eventhub/rbac.yaml
+  - templates/azure/eventhub/scaledobject.yaml
+
+release:
+  name: opentelemetry-collectors
+  namespace: opentelemetry-collector
+
+set:
+  clusterName: test-cluster
+  exporter.endpoint: http://gateway.example.com:4318
+  fullnameOverride: opentelemetry
+
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders nothing with azure.eventhub.enabled alone, because it also needs azure.enabled
+    set:
+      azure.eventhub.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: fails when azure.eventhub.hubs is empty
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        failedTemplate:
+          errorMessage: azure.eventhub.hubs is required
+  - it: fails when azure.eventhub.clientId is empty
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/azure/eventhub/rbac.yaml
+        failedTemplate:
+          errorMessage: azure.eventhub.clientId is required
+  - it: gives the pods of the collector the managed identity
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: metadata.labels["azure.workload.identity/use"]
+          value: "true"
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.serviceAccount
+          value: opentelemetry-eventhub
+      - template: templates/azure/eventhub/rbac.yaml
+        equal:
+          path: metadata.name
+          value: opentelemetry-eventhub
+      - template: templates/azure/eventhub/rbac.yaml
+        equal:
+          path: metadata.annotations["azure.workload.identity/client-id"]
+          value: 00000000-0000-0000-0000-000000000000
+  - it: reads each event hub with its own receiver and its own token scope
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.northeurope.namespace: test-neu.servicebus.windows.net
+      azure.eventhub.hubs.northeurope.name: diagnostic-logs
+      azure.eventhub.hubs.westeurope.namespace: test-weu.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.service.pipelines.logs.receivers
+          value:
+            - kafka/northeurope
+            - kafka/westeurope
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.receivers["kafka/northeurope"].brokers
+          value:
+            - test-neu.servicebus.windows.net:9093
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.receivers["kafka/northeurope"].auth.sasl.oauthbearer_token_source
+          value: azure_auth/northeurope
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.config.extensions["azure_auth/northeurope"].scopes
+          value:
+            - https://test-neu.servicebus.windows.net/.default
+  - it: sets a fixed number of replicas without KEDA
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        equal:
+          path: spec.replicas
+          value: 2
+      - template: templates/azure/eventhub/scaledobject.yaml
+        hasDocuments:
+          count: 0
+  - it: leaves the replicas to the ScaledObject with KEDA
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+      azure.eventhub.autoscaling.keda.enabled: true
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        notExists:
+          path: spec.replicas
+      - template: templates/azure/eventhub/scaledobject.yaml
+        equal:
+          path: spec.scaleTargetRef
+          value:
+            apiVersion: opentelemetry.io/v1beta1
+            kind: OpenTelemetryCollector
+            name: opentelemetry-eventhub
+  - it: matches the snapshot
+    set:
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/azure/eventhub/opentelemetrycollector.yaml
+        matchSnapshot:
+          path: spec.config

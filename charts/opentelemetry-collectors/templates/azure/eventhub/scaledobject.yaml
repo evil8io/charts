@@ -1,0 +1,22 @@
+{{- if and .Values.azure.enabled .Values.azure.eventhub.enabled .Values.azure.eventhub.autoscaling.keda.enabled }}
+{{- $keda := .Values.azure.eventhub.autoscaling.keda }}
+{{- $name := include "opentelemetry-collectors.collectorName" (dict "root" . "key" "eventhub") }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: opentelemetry.io/v1beta1
+    kind: OpenTelemetryCollector
+    name: {{ $name }}
+  minReplicaCount: {{ $keda.minReplicas }}
+  maxReplicaCount: {{ $keda.maxReplicas }}
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ $keda.targetCPUUtilizationPercentage | quote }}
+{{- end }}

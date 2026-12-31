@@ -1,0 +1,11 @@
+{{- if and .Values.azure.enabled .Values.azure.eventhub.enabled }}
+{{- $name := include "opentelemetry-collectors.collectorName" (dict "root" . "key" "eventhub") }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "opentelemetry-collectors.labels" . | nindent 4 }}
+  annotations:
+    azure.workload.identity/client-id: {{ required "azure.eventhub.clientId is required" .Values.azure.eventhub.clientId }}
+{{- end }}

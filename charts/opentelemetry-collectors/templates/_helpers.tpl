@@ -417,6 +417,16 @@ log_statements:
       - replace_pattern(log.body, "(sig=)[A-Za-z0-9%+/=]{40,}", "$1[REDACTED:azure-sas-signature]")
 {{- end }}
 
+{{/*
+The statements of secretMask for log attributes. Takes the list of attributes.
+*/}}
+{{- define "opentelemetry-collectors.secretMaskAttributes" -}}
+{{- $mask := include "opentelemetry-collectors.secretMask" . | trimPrefix "error_mode: ignore\nlog_statements:\n" }}
+{{- range . }}
+{{ $mask | replace "log.body" (printf "log.attributes[%q]" .) }}
+{{- end }}
+{{- end }}
+
 {{- define "opentelemetry-collectors.logSeverity" -}}
 error_mode: ignore
 log_statements:

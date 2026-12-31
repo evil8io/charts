@@ -127,7 +127,51 @@ aws:
 
 azure:
   # -- Adds the aks and azure resource detectors to the node, node-scraper, cluster, and events collectors.
+  # The eventhub collector also needs azure.enabled to be true.
   enabled: false
+  # -- The eventhub collector, a Deployment that reads the diagnostic logs of Azure resources from event hubs.
+  eventhub:
+    enabled: false
+    image:
+      repository: otel/opentelemetry-collector-contrib
+      tag: ""
+    # -- Client ID of the managed identity of the eventhub collector (workload identity).
+    clientId: ""
+    # -- Event hubs that the collector reads.
+    # hubs:
+    #   westeurope:
+    #     namespace: example.servicebus.windows.net
+    #     name: diagnostic-logs
+    hubs: {}
+    # -- Replicas when autoscaling.keda.enabled is false.
+    replicas: 2
+    autoscaling:
+      keda:
+        # -- Creates a KEDA ScaledObject for the collector.
+        enabled: false
+        minReplicas: 2
+        maxReplicas: 16
+        # -- CPU utilization target, in percent of the CPU request.
+        targetCPUUtilizationPercentage: 70
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 200m
+        memory: 512Mi
+    podDisruptionBudget:
+      maxUnavailable: 1
+    podSecurityContext:
+      runAsUser: 10001
+      fsGroup: 10001
+    securityContext:
+      readOnlyRootFilesystem: true
+    priorityClassName: ""
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations: []
+    # -- Deep-merged on top of the eventhub collector config.
+    configOverrides: {}
 
 # -- Resource attributes that the transform processor deletes from traces, metrics, and logs.
 droppedResourceAttributes:

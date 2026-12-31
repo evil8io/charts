@@ -114,6 +114,7 @@ tests:
           path: spec.podSelector.matchExpressions[0].values
           value:
             - opentelemetry-cloudwatch-collector
+            - opentelemetry-eventhub-collector
       - template: templates/networkpolicy.yaml
         documentIndex: 1
         equal:
@@ -125,6 +126,64 @@ tests:
           path: spec.egress[2].to[0].podSelector.matchLabels
           value:
             app.kubernetes.io/name: opentelemetry-node-collector
+  - it: limits the egress of the eventhub collector to HTTPS, the event hubs, the exporter, and the node collector
+    set:
+      ciliumNetworkPolicy.enabled: true
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[4].endpointSelector.matchLabels
+          value:
+            app.kubernetes.io/name: opentelemetry-eventhub-collector
+      - template: templates/ciliumnetworkpolicy.yaml
+        equal:
+          path: specs[4].egress
+          value:
+            - toPorts:
+                - ports:
+                    - port: "443"
+                      protocol: TCP
+                    - port: "9093"
+                      protocol: TCP
+                    - port: "4318"
+                      protocol: TCP
+            - toEndpoints:
+                - matchLabels:
+                    app.kubernetes.io/name: opentelemetry-node-collector
+              toPorts:
+                - ports:
+                    - port: "4317"
+                      protocol: TCP
+  - it: allows HTTPS, the event hubs, and the exporter in the eventhub NetworkPolicy
+    set:
+      networkPolicy.enabled: true
+      azure.enabled: true
+      azure.eventhub.enabled: true
+      azure.eventhub.clientId: 00000000-0000-0000-0000-000000000000
+      azure.eventhub.hubs.westeurope.namespace: test.servicebus.windows.net
+      azure.eventhub.hubs.westeurope.name: diagnostic-logs
+    asserts:
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.name
+          value: opentelemetry-eventhub-collector
+      - template: templates/networkpolicy.yaml
+        documentIndex: 1
+        equal:
+          path: spec.egress[1].ports
+          value:
+            - port: 443
+              protocol: TCP
+            - port: 9093
+              protocol: TCP
+            - port: 4318
+              protocol: TCP
   - it: creates a default-deny egress-only NetworkPolicy and a node ingress NetworkPolicy
     set:
       networkPolicy.enabled: true

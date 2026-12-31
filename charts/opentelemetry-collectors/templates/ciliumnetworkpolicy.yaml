@@ -57,6 +57,32 @@ specs:
                 protocol: TCP
       {{- end }}
   {{- end }}
+  {{- if and .Values.azure.enabled .Values.azure.eventhub.enabled }}
+  - description: {{ $fullname }}-eventhub-collector
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: {{ $fullname }}-eventhub-collector
+    egress:
+      - toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+              - port: "9093"
+                protocol: TCP
+              {{- if not (has (include "opentelemetry-collectors.exporterPort" .) (list "443" "9093")) }}
+              - port: {{ include "opentelemetry-collectors.exporterPort" . | quote }}
+                protocol: TCP
+              {{- end }}
+      {{- if .Values.collectors.node.enabled }}
+      - toEndpoints:
+          - matchLabels:
+              app.kubernetes.io/name: {{ $fullname }}-node-collector
+        toPorts:
+          - ports:
+              - port: "4317"
+                protocol: TCP
+      {{- end }}
+  {{- end }}
   {{- if .Values.alloy.profileReceiver.enabled }}
   - description: alloy-profile-receiver
     endpointSelector:

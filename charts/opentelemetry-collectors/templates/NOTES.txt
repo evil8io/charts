@@ -7,6 +7,9 @@ OpenTelemetry collectors in the namespace {{ .Release.Namespace }}:
 {{- if and .Values.aws.enabled .Values.aws.cloudwatch.enabled }}
   cloudwatch: {{ include "opentelemetry-collectors.collectorName" (dict "root" . "key" "cloudwatch") }}
 {{- end }}
+{{- if and .Values.azure.enabled .Values.azure.eventhub.enabled }}
+  eventhub: {{ include "opentelemetry-collectors.collectorName" (dict "root" . "key" "eventhub") }}
+{{- end }}
 {{- if .Values.collectors.node.enabled }}
 
 OTLP endpoint of the node collector: {{ include "opentelemetry-collectors.collectorName" (dict "root" . "key" "node") }}-collector.{{ .Release.Namespace }}.svc.cluster.local.:4317 (gRPC and OTel Arrow), :4318 (HTTP)

@@ -108,6 +108,7 @@ matches the snapshot with both sources enabled:
           - context: resource
             statements:
               - set(resource.attributes["cloud.platform"], "aws_eks")
+              - set(resource.attributes["service.namespace"], "aws/eks")
               - set(resource.attributes["service.name"], resource.attributes["cloudwatch.log.stream"]) where resource.attributes["cloudwatch.log.stream"] != nil
               - |-
                 replace_pattern(

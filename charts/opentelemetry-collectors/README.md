@@ -17,6 +17,7 @@
 | cluster | StatefulSet | The kube-apiserver, the Fargate kubelets, and the targets of monitors with the label `target: opentelemetry-cluster-collector` |
 | events | StatefulSet | Kubernetes events, as logs |
 | cloudwatch | StatefulSet | CloudWatch log groups (off by default) |
+| eventhub | Deployment | Diagnostic logs of Azure resources, from Event Hubs (off by default) |
 | profile receiver | Alloy DaemonSet | Profiles that pods expose or push (off by default) |
 | profiler | Alloy DaemonSet | eBPF CPU profiles (off by default) |
 
@@ -69,6 +70,7 @@ remoteWrite:
 - The Prometheus Operator CRDs: `ServiceMonitor`, `PodMonitor`, `Probe`, and `ScrapeConfig`.
 - On Azure, access from the collector pods to the instance metadata service at `169.254.169.254`.
 - With `ciliumNetworkPolicy.enabled`, [Cilium](https://cilium.io/) and a cluster-wide Cilium policy that allows DNS.
+- With `azure.eventhub.enabled`, the [Azure Workload Identity webhook](https://azure.github.io/azure-workload-identity/) and event hubs of the Standard tier or higher. The collector also needs a managed identity with the role `Azure Event Hubs Data Receiver` and a federated credential for the service account `<fullname>-eventhub`. With `azure.eventhub.autoscaling.keda.enabled`, also [KEDA](https://keda.sh/).
 - For the profiler, a namespace that allows host PID, root, and the BPF capabilities.
 
 ## Usage
@@ -115,6 +117,10 @@ exporter:
 | `aws.cloudwatch.logGroups` | `{}` | More log groups. |
 | `aws.cloudwatch.storage.size`, `className` | `1Gi`, `""` | Volume of the cloudwatch collector. |
 | `azure.enabled` | `false` | Add the AKS and Azure metadata. |
+| `azure.eventhub.enabled` | `false` | Run the eventhub collector. Also needs `azure.enabled`. |
+| `azure.eventhub.clientId` | `""` | Client ID of the managed identity of the eventhub collector. Required with `azure.eventhub.enabled`. |
+| `azure.eventhub.hubs` | `{}` | Event hubs to read, each with the host name of its `namespace` and its `name`. Required with `azure.eventhub.enabled`. |
+| `azure.eventhub.autoscaling.keda.enabled`, `minReplicas`, `maxReplicas`, `targetCPUUtilizationPercentage` | `false`, `2`, `16`, `70` | Scale the eventhub collector on its CPU usage. |
 | `kubeStateMetrics.enabled` | `false` | Install kube-state-metrics, with values under `kube-state-metrics`. |
 | `nodeExporter.enabled` | `false` | Install prometheus-node-exporter, with values under `prometheus-node-exporter`. |
 | `ciliumNetworkPolicy.enabled` | `false` | Restrict the traffic of the collectors with Cilium policies. |
